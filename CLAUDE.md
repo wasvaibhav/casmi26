@@ -58,6 +58,11 @@ CV = `python -m casmi.validate` (250 enveda-np-examples molecules, 1,184 spectra
 |---|---|---|---|
 | v0 baseline: entropy identity search + DB by popularity prior | 0.919 | 0.635 | 0.036 |
 
+Public LB: v0 = 0.163 (2026-09-30, rank 1341/1918; top 0.464, median 0.314, p90 0.377).
+=> CV is far too optimistic; it does not track LB. Fix CV before tuning against it.
+Public notebooks worth reading: analog propagation / analog ranker (0.336), "v4n + Engine Fusion + Union"
+(0.399), "CASMI denovo tutorial" (inversion). Analog generation around library hits seems to be the main lever.
+
 Caveats: np-examples are deliberately *common* natural products, so the PubMed/patent prior flatters
 proxy 2 (real class-2 molecules have no public spectra, likely less studied). Proxy 3 hits are
 tautomers/forms of the answer still in the DB under a different standard InChIKey.
