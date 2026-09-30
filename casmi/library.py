@@ -1,11 +1,32 @@
 """Class 1: Flash-entropy identity search of query spectra against labelled library spectra."""
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 from ms_entropy import FlashEntropySearch
+
+
+COLS = ["spectrum_id", "precursor_mz", "adduct", "ionization_mode", "ms2_mzs", "ms2_normalized_intensities",
+        "inchikey14", "normalized_smiles", "ingest_lib"]  # train columns the library needs
 
 
 def _peaks(mzs, ints) -> np.ndarray:
     return np.column_stack([mzs, ints]).astype(np.float32)
+
+
+def read_near(path, queries: pd.DataFrame, ms1_tol=0.01, columns=None) -> pd.DataFrame:
+    """Stream a spectra parquet, keeping rows within ms1_tol of some query precursor_mz.
+
+    Identity search can't match anything else, so the 2.5M-spectrum train never has to sit in RAM.
+    """
+    qp = np.concatenate([[-np.inf], np.sort(queries.precursor_mz.to_numpy()), [np.inf]])
+    keep = []
+    for batch in pq.ParquetFile(path).iter_batches(batch_size=200_000, columns=columns):
+        p = batch.column("precursor_mz").to_numpy(zero_copy_only=False)
+        i = np.searchsorted(qp, p)
+        near = np.minimum(p - qp[i - 1], qp[i] - p) <= ms1_tol
+        keep.append(batch.filter(pa.array(near)))
+    return pa.Table.from_batches(keep).to_pandas()
 
 
 def build(lib: pd.DataFrame) -> dict:

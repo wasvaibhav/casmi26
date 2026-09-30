@@ -31,6 +31,15 @@ def test_identity_search_ranks_true_structure_first():
     assert "m2" not in set(r.molecule_id)
 
 
+def test_read_near_streams_only_matching_precursors():
+    import tempfile, pathlib
+    path = pathlib.Path(tempfile.mkdtemp()) / "lib.parquet"
+    lib = LIB.assign(precursor_mz=[300.10, 300.115, 450.0, 299.0])
+    lib.to_parquet(path)
+    got = library.read_near(path, pd.DataFrame({"precursor_mz": [300.105]}))
+    assert list(got.spectrum_id) == ["s1", "s2"], got.spectrum_id.tolist()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
