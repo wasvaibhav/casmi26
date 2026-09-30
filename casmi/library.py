@@ -6,7 +6,7 @@ import pyarrow.parquet as pq
 from ms_entropy import FlashEntropySearch
 
 
-COLS = ["spectrum_id", "precursor_mz", "adduct", "ionization_mode", "ms2_mzs", "ms2_normalized_intensities",
+COLS = ["precursor_mz", "adduct", "ionization_mode", "ms2_mzs", "ms2_normalized_intensities",
         "inchikey14", "normalized_smiles", "ingest_lib"]  # train columns the library needs
 
 

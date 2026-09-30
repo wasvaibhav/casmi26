@@ -27,7 +27,8 @@ def ranks(solution: pd.DataFrame, sub: pd.DataFrame) -> pd.Series:
 
 def main():
     q = pd.read_parquet(TRAIN, columns=library.COLS, filters=[("ingest_lib", "==", VAL_LIB)])
-    q = q[q.adduct.isin(ADDUCT_SHIFT)].assign(molecule_id=lambda d: "v_" + d.inchikey14)
+    q = q[q.adduct.isin(ADDUCT_SHIFT)].reset_index(drop=True)
+    q = q.assign(molecule_id="v_" + q.inchikey14, spectrum_id="vs_" + q.index.astype(str))  # train has no spectrum_id
     solution = q.drop_duplicates("molecule_id")[["molecule_id", "normalized_smiles"]].rename(columns={"normalized_smiles": "smiles"})
     val = set(q.inchikey14)
     lib = library.read_near(TRAIN, q, columns=library.COLS)
