@@ -26,6 +26,15 @@ Deadlines: team merge / entry Dec 7 2026, final submission Dec 14 2026 (23:59 UT
 - RDKit is NOT in the Kaggle image: attach the rdkit 2026.3.3 wheel dataset and
   `pip install --no-deps --no-index --find-links=<dir> rdkit==2026.3.3`.
 
+## Kaggle workflow (user: vaibhavsinghkaira, CLI auth via OAuth in ~/.kaggle/credentials.json)
+- Private dataset `vaibhavsinghkaira/casmi26-assets` = data/kaggle/assets/: casmi/*.py (flat),
+  candidates.parquet, ms_entropy linux wheels cp310-313. RDKit wheel comes from `metric/rdkit-2026-3-3-wheel`.
+- Update after code/DB changes: copy casmi\*.py + candidates.parquet into data\kaggle\assets, then
+  `kaggle datasets version -p data\kaggle\assets -m "msg"`.
+- Notebook kaggle/casmi26-submit.ipynb (offline, locates inputs by glob): `kaggle kernels push -p kaggle`,
+  poll `kaggle kernels status vaibhavsinghkaira/casmi26-submit`, then
+  `kaggle competitions submit -c enveda-CASMI26-molecule-id-mass-spectra -k vaibhavsinghkaira/casmi26-submit -f submission.csv -v <version> -m "msg"`.
+
 ## Commands (Windows, from repo root)
 ```
 py -3.11 -m venv .venv
