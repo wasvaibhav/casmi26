@@ -46,7 +46,11 @@ kaggle competitions download -c enveda-CASMI26-molecule-id-mass-spectra -p data/
 |---|---|---|
 | 0 setup + metric | done | - |
 | 1 validation split | todo (needs data) | - |
-| 2 baseline submission | adduct math done (casmi/spectra.py); rest todo | - |
+| 2 baseline submission | adduct math, library search, candidate DB done; fusion + submission todo | - |
+
+Candidate DB (`python -m casmi.candidates`, 20 s): 842k structures 100-1,300 Da without train
+(470k COCONUT, 446k PubChemLite). Quercetin mass -> 78 candidates in 10 ppm; PubMed count alone ranks it 1st.
+Rebuild after train.parquet arrives so train structures are included.
 
 ## External data (candidate DB, planned)
 - COCONUT CSV lite 09-2026 (CC0): https://coconut.s3.uni-jena.de/prod/downloads/2026-09/coconut_csv_lite-09-2026.zip
