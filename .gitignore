@@ -1,0 +1,8 @@
+data/
+models/
+*.parquet
+*.pt
+*.ckpt
+__pycache__/
+.ipynb_checkpoints/
+kaggle.json
