@@ -46,4 +46,8 @@ kaggle competitions download -c enveda-CASMI26-molecule-id-mass-spectra -p data/
 |---|---|---|
 | 0 setup + metric | done | - |
 | 1 validation split | todo (needs data) | - |
-| 2 baseline submission | todo | - |
+| 2 baseline submission | adduct math done (casmi/spectra.py); rest todo | - |
+
+## External data (candidate DB, planned)
+- COCONUT CSV lite 09-2026 (CC0): https://coconut.s3.uni-jena.de/prod/downloads/2026-09/coconut_csv_lite-09-2026.zip
+- PubChemLite exposomics 2026-09-25 (CC-BY-4.0): https://zenodo.org/records/22953038
