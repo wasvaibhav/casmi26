@@ -42,15 +42,20 @@ kaggle competitions download -c enveda-CASMI26-molecule-id-mass-spectra -p data/
 - Ask before adding a dependency; pin it in requirements.txt.
 
 ## Status
-| Phase | State | CV MRR@25 |
-|---|---|---|
-| 0 setup + metric | done | - |
-| 1 validation split | todo (needs data) | - |
-| 2 baseline submission | adduct math, library search, candidate DB done; fusion + submission todo | - |
+Pipeline: `python -m casmi.candidates` (3 min) -> `python -m casmi.validate` (~17 min) -> `python -m casmi.predict`.
 
-Candidate DB (`python -m casmi.candidates`, 20 s): 842k structures 100-1,300 Da without train
-(470k COCONUT, 446k PubChemLite). Quercetin mass -> 78 candidates in 10 ppm; PubMed count alone ranks it 1st.
-Rebuild after train.parquet arrives so train structures are included.
+CV = `python -m casmi.validate` (250 enveda-np-examples molecules, 1,184 spectra):
+| Version | proxy 1 (library) | proxy 2 (DB) | proxy 3 (novel) |
+|---|---|---|---|
+| v0 baseline: entropy identity search + DB by popularity prior | 0.919 | 0.635 | 0.036 |
+
+Caveats: np-examples are deliberately *common* natural products, so the PubMed/patent prior flatters
+proxy 2 (real class-2 molecules have no public spectra, likely less studied). Proxy 3 hits are
+tautomers/forms of the answer still in the DB under a different standard InChIKey.
+
+Data facts learned: train has NO spectrum_id column (docs say it does). Candidate DB = 1.08M
+structures 100-1,300 Da (275k train, 470k COCONUT, 446k PubChemLite). Adduct math checked on
+20k train spectra: median error 0-2 ppm per adduct; shipped precursor_error_ppm uses the opposite sign.
 
 ## External data (candidate DB, planned)
 - COCONUT CSV lite 09-2026 (CC0): https://coconut.s3.uni-jena.de/prod/downloads/2026-09/coconut_csv_lite-09-2026.zip
