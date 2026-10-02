@@ -1,0 +1,26 @@
+"""Run: python -m tests.test_fingerprint"""
+import numpy as np
+
+from casmi.fingerprint import fingerprint_bits, meta_row, top_peaks
+
+
+def test_top_peaks_drops_above_precursor_and_pads():
+    p = top_peaks([50.0, 100.0, 150.0, 400.0], [0.2, 1.0, 0.5, 0.9], precursor_mz=200.0, n=4)
+    assert p.shape == (4, 2)
+    assert list(p[:3, 0]) == [100.0, 150.0, 50.0] and p[3].tolist() == [0.0, 0.0]  # 400 dropped, padded
+    assert p[0, 1] == 1.0
+
+
+def test_meta_and_bits():
+    m = meta_row(500.0, [20.0, 40.0], True, "[M+Na]+")
+    assert m[0] == 0.5 and abs(m[1] - 0.3) < 1e-6 and m[2] == 1 and m[3:].sum() == 1
+    assert meta_row(500.0, None, False, "[M-H]-")[1] == 0
+    b = fingerprint_bits("CCO")
+    assert b.dtype == np.uint8 and 0 < b.sum() < 20 and fingerprint_bits("junk(").sum() == 0
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)
