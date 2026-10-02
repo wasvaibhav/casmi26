@@ -15,7 +15,9 @@ from casmi.spectra import neutral_mass
 
 FALLBACK = "C"  # every molecule needs >= 1 guess or Kaggle rejects the file
 INFO = ["pubmed", "patents", "annotypes", "in_coconut", "in_pcl", "in_train"]
-WEIGHTS = dict(w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0)  # set from CV, see CLAUDE.md experiment log
+# Best CV row of grid 2 (CLAUDE.md experiment log); override with env CASMI_WEIGHTS='{"mu": 0}' etc.
+WEIGHTS = dict(w_lib=1.0, w_analog=1.0, w_frag=0.05, mu=0.05, lib_tau=0.75)
+DROP_PCL_ONLY = True  # PubChemLite-only structures: never helped in CV; extra PubChem isomers are decoys
 
 
 def consensus_mass(queries: pd.DataFrame) -> pd.Series:
@@ -51,6 +53,8 @@ def candidate_table(queries, lib_hits, analogs, cands, ppm=10.0, p=3.0, n_analog
             t = pd.concat([t, hits], ignore_index=True)
             t = t.groupby("inchikey14", sort=False).agg({"smiles": "first", "lib": "max", **{c: "max" for c in INFO}}).reset_index()
         t[INFO] = t[INFO].fillna(0)
+        t[INFO[3:]] = t[INFO[3:]].astype(bool)  # flags; lib-only rows got 0
+        t[INFO[:3]] = t[INFO[:3]].astype(np.int64)
         a = an_by.get(mid)
         t["analog"] = analog.propagate(t.smiles.tolist(), a.smiles.tolist(), a.sim.to_numpy(), p, n_analog) if a is not None else 0.0
         t["frag"] = [np.mean([frag.explained(s, *sp) for sp in specs[mid]]) for s in t.smiles]
@@ -64,9 +68,10 @@ def _z(x: pd.Series, by: pd.Series) -> pd.Series:
     return ((x - g.transform("mean")) / (g.transform("std").fillna(0) + 1e-9)).fillna(0)
 
 
-def score(t: pd.DataFrame, w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0) -> np.ndarray:
+def score(t: pd.DataFrame, w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0, lib_tau=0.0) -> np.ndarray:
     pop = np.log1p(t.pubmed.astype(float)) + np.log1p(t.patents.astype(float))
-    s = w_lib * t.lib + w_analog * t.analog + w_frag * _z(t.frag.astype(float), t.molecule_id) + mu * _z(pop, t.molecule_id)
+    lib = t.lib.where(t.lib >= lib_tau, 0.0)  # weak identity hits are usually other structures' spectra
+    s = w_lib * lib + w_analog * t.analog + w_frag * _z(t.frag.astype(float), t.molecule_id) + mu * _z(pop, t.molecule_id)
     return (s + 1e-6 * pop).to_numpy()  # pop breaks exact ties
 
 
@@ -86,21 +91,27 @@ def channels(queries, lib, reps):
 
 if __name__ == "__main__":
     # python -m casmi.predict [raw_dir] [candidates.parquet]  ->  submission.csv
+    import json
+    import os
     import sys
     import time
 
     from casmi.metric import validate
 
     t0 = time.time()
+    weights = {**WEIGHTS, **json.loads(os.environ.get("CASMI_WEIGHTS", "{}"))}
+    print("weights", weights, "| drop PCL-only", DROP_PCL_ONLY, flush=True)
     raw = sys.argv[1] if len(sys.argv) > 1 else "data/raw"
     cands = pd.read_parquet(sys.argv[2] if len(sys.argv) > 2 else "data/processed/candidates.parquet")
+    if DROP_PCL_ONLY:
+        cands = cands[~(cands.in_pcl & ~cands.in_coconut & ~cands.in_train)]
     test = pd.read_parquet(f"{raw}/test.parquet")
     lib = library.read_near(f"{raw}/train.parquet", test, columns=library.COLS)
     reps = analog.read_rows(f"{raw}/train.parquet", analog.pick_reps(f"{raw}/train.parquet"), library.COLS)
     print(f"library {len(lib):,} spectra, reps {len(reps):,} ({time.time() - t0:.0f}s)", flush=True)
     lib_hits, analogs = channels(test, lib, reps)
     print(f"channels done ({time.time() - t0:.0f}s)", flush=True)
-    sub = submission(candidate_table(test, lib_hits, analogs, cands), test.molecule_id.unique(), **WEIGHTS)
+    sub = submission(candidate_table(test, lib_hits, analogs, cands), test.molecule_id.unique(), **weights)
     validate(sub)
     assert set(sub.molecule_id) == set(test.molecule_id)
     sub.to_csv("submission.csv", index=False)

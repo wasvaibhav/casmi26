@@ -71,6 +71,64 @@ Data facts learned: train has NO spectrum_id column (docs say it does). Candidat
 structures 100-1,300 Da (275k train, 470k COCONUT, 446k PubChemLite). Adduct math checked on
 20k train spectra: median error 0-2 ppm per adduct; shipped precursor_error_ppm uses the opposite sign.
 
+## Competition intelligence (2026-10-02)
+- LB: 2,174 teams; top 0.471, top-10 cut 0.423, top-50 0.411, top-100 0.405, median 0.323.
+  Public LB ~130 molecules -> noise about +-0.02; 1 molecule = 0.0025. Rules: 5 subs/day, 2 final picks,
+  team <= 5, external data must be free/public (host: NIST and anything trained on it is banned).
+- Public SOTA (~0.409-0.415, notebooks by wangpenghua / huseyinemreaksoy / seyitkaangunes) = shared stack:
+  FPNet spectrum->fingerprint nets + 711k pool (train + COCONUT) + LightGBM ranker + 105M PubChem tier (gated
+  merge) + ICEBERG/GLACIER forward simulators re-ranking same-formula isomers (T4, 4-5 h) + popularity prior
+  mu*(log1p substances + log1p PubMed) on z(ranker) + reciprocal-rank fusion with an analog-propagation engine.
+  Several of those datasets are "Other (non-commercial)" licensed -> prize eligibility unclear.
+- Library-only engines score ~0.15 on LB (= our v0): class 1 is only ~16% of the hidden test.
+- Analog propagation (prvsiyan): score(c) = max_a sim(a)^3 * Tanimoto(c, a), shifted similarity to one
+  representative spectrum per structure (exact instrument timsTOF preferred), +-200 Da, 200 analogs,
+  pool = train + COCONUT, +-10 ppm. Class-2 sim MRR 0.52 vs 0.16 for mass-error order; adding PubChem
+  isomers to the pool is catastrophic (0.52 -> 0.35) because they are near-duplicate decoys.
+- Discussion 743254: ~98% of DB-route errors are same-formula isomers -> connectivity-aware evidence
+  (fragmentation, forward simulation) is the lever. MetFrag-lite best settings: 1-2 bond cleavages,
+  2-bond x0.6, linear intensity, 0.005 Da, H shifts -2..+3. Curated-DB membership flags hurt LB.
+- np-examples CV disagrees with LB for everyone (molecules too common). Use it only as "does no harm".
+
+## Experiment log
+| # | Change | p1 | p2 | p3 | LB | Notes |
+|---|---|---|---|---|---|---|
+| v0 | identity search, then DB by popularity | 0.919 | 0.635 | 0.036 | 0.163 | effectively library-only |
+
+Grid 1 (feature-table ranker, channels cached: 327 s; tables 191 s; grid ~5 min). Columns p1/p2/p3/p2-noPCL
+(noPCL = pool without PubChemLite-only structures):
+| config | p1 | p2 | p3 | p2 noPCL |
+|---|---|---|---|---|
+| lib only | 0.932 | 0.122 | 0.052 | 0.123 |
+| pop only | 0.742 | 0.742 | 0.013 | 0.755 |
+| analog only (sim^3 * Tanimoto, 200 analogs) | 0.789 | 0.532 | 0.045 | 0.547 |
+| frag only (MetFrag-lite) | 0.300 | 0.301 | 0.019 | 0.346 |
+| lib + analog | 0.925 | 0.309 | 0.054 | 0.312 |
+| lib + analog + 0.05 pop | 0.944 | 0.570 | 0.049 | 0.566 |
+| lib + analog + 0.15 pop | 0.926 | 0.669 | 0.034 | 0.670 |
+| lib + analog + 0.05 frag | 0.922 | 0.354 | 0.057 | 0.365 |
+| lib + analog + 0.05 frag + 0.05 pop | 0.946 | 0.597 | 0.052 | 0.598 |
+Reading: analog reproduces the public class-2 number (0.52). Ungated lib hurts p2 badly (other structures'
+spectra win). Frag adds +0.03-0.05 everywhere. "pop only" = 0.74 proves the np-examples bias.
+
+Grid 2 (identity channel gated: lib counts only if >= lib_tau; tables cached, grid ~4 min):
+| config | p1 | p2 | p3 | p2 noPCL |
+|---|---|---|---|---|
+| analog only | 0.789 | 0.532 | 0.045 | 0.547 |
+| gate 0.6 + analog | 0.882 | 0.504 | 0.050 | 0.516 |
+| gate 0.75 + analog (= submission B) | 0.853 | 0.524 | 0.045 | 0.538 |
+| gate 0.9 + analog | 0.807 | 0.530 | 0.045 | 0.545 |
+| gate 0.75 + 0.05 frag | 0.845 | 0.515 | 0.047 | 0.535 |
+| gate 0.75 + 0.1 frag (FAILED) | 0.810 | 0.475 | 0.038 | 0.501 |
+| gate 0.75 + 0.05 pop | 0.924 | 0.778 | 0.032 | 0.785 |
+| gate 0.75 + 0.02 frag + 0.05 pop | 0.926 | 0.792 | 0.033 | 0.793 |
+| gate 0.75 + 0.05 frag + 0.05 pop (= submission A) | 0.928 | 0.795 | 0.036 | 0.794 |
+| gate 0.6 + 0.05 frag + 0.05 pop | 0.939 | 0.754 | 0.041 | 0.754 |
+| gate 0.75 + 0.1 frag + 0.1 pop | 0.914 | 0.792 | 0.031 | 0.789 |
+Frag alone on top of analog is neutral/negative (z(frag) swamps the small analog spread); with pop it adds
+~+0.017. Pop numbers here are inflated by the np-examples bias -> A vs B on the LB measures its real value.
+End-to-end `python -m casmi.predict` locally: 598 s (channels 334 s).
+
 ## External data (candidate DB, planned)
 - COCONUT CSV lite 09-2026 (CC0): https://coconut.s3.uni-jena.de/prod/downloads/2026-09/coconut_csv_lite-09-2026.zip
 - PubChemLite exposomics 2026-09-25 (CC-BY-4.0): https://zenodo.org/records/22953038

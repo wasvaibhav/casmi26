@@ -23,20 +23,23 @@ from casmi.spectra import ADDUCT_SHIFT
 
 TRAIN, CANDS, VAL_LIB = "data/raw/train.parquet", "data/processed/candidates.parquet", "enveda-np-examples"
 CACHE = Path("data/processed")
+# Grid 1 (2026-10-03, results in CLAUDE.md): lib only / pop only / analog only / frag only, lib+analog +- pop/frag.
+# Grid 2: gate the identity channel (ungated lib hits of other structures sank p2 from 0.53 to 0.31).
 CONFIGS = {
-    "lib only": dict(w_lib=1, w_analog=0, mu=0),
-    "pop only": dict(w_lib=0, w_analog=0, mu=1),
-    "analog only": dict(w_lib=0, w_analog=1, mu=0),
-    "frag only": dict(w_lib=0, w_analog=0, w_frag=1, mu=0),
-    "lib + analog": dict(w_lib=1, w_analog=1, mu=0),
-    "lib + analog + 0.02 pop": dict(w_lib=1, w_analog=1, mu=0.02),
-    "lib + analog + 0.05 pop": dict(w_lib=1, w_analog=1, mu=0.05),
-    "lib + analog + 0.15 pop": dict(w_lib=1, w_analog=1, mu=0.15),
-    "lib + analog + 0.02 frag": dict(w_lib=1, w_analog=1, w_frag=0.02, mu=0),
-    "lib + analog + 0.05 frag": dict(w_lib=1, w_analog=1, w_frag=0.05, mu=0),
-    "lib + analog + 0.15 frag": dict(w_lib=1, w_analog=1, w_frag=0.15, mu=0),
-    "lib + analog + .05 frag + .05 pop": dict(w_lib=1, w_analog=1, w_frag=0.05, mu=0.05),
+    "analog only": dict(w_lib=0, w_analog=1),
+    "gate.6 lib + analog": dict(w_analog=1, lib_tau=0.6),
+    "gate.75 lib + analog": dict(w_analog=1, lib_tau=0.75),
+    "gate.9 lib + analog": dict(w_analog=1, lib_tau=0.9),
+    "gate.75 + .05 frag": dict(w_analog=1, lib_tau=0.75, w_frag=0.05),
+    "gate.75 + .1 frag": dict(w_analog=1, lib_tau=0.75, w_frag=0.1),
+    "gate.75 + .05 frag + .05 pop": dict(w_analog=1, lib_tau=0.75, w_frag=0.05, mu=0.05),
+    "gate.75 + .1 frag + .1 pop": dict(w_analog=1, lib_tau=0.75, w_frag=0.1, mu=0.1),
+    "gate.75 + .05 pop": dict(w_analog=1, lib_tau=0.75, mu=0.05),
+    "gate.75 + .02 frag + .05 pop": dict(w_analog=1, lib_tau=0.75, w_frag=0.02, mu=0.05),
+    "gate.6 + .05 frag + .05 pop": dict(w_analog=1, lib_tau=0.6, w_frag=0.05, mu=0.05),
 }
+if "--only-new" in sys.argv:  # re-run just the rows added last
+    CONFIGS = dict(list(CONFIGS.items())[-3:])
 
 
 def ranks(solution: pd.DataFrame, sub: pd.DataFrame) -> pd.Series:
@@ -74,8 +77,13 @@ def main():
              "p2": (lh2, an2, cands[~in_val | cands.in_coconut | cands.in_pcl]),
              "p3": (lh2, an2, cands[~in_val]),
              "p2 noPCL": (lh2, an2, cands[~pcl_only & (~in_val | cands.in_coconut)])}
-    tables = {v: candidate_table(q, *args) for v, args in views.items()}
-    print(f"feature tables built ({time.time() - t0:.0f}s)\n", flush=True)
+    tables = {}
+    for v, args in views.items():  # cached; pass --rebuild after changing channel code or candidates
+        path = CACHE / f"cv_table_{v.replace(' ', '_')}.parquet"
+        if "--rebuild" in sys.argv or "--fresh" in sys.argv or not path.exists():
+            candidate_table(q, *args).to_parquet(path)
+        tables[v] = pd.read_parquet(path)
+    print(f"feature tables ready ({time.time() - t0:.0f}s)\n", flush=True)
 
     print(f"{'config':28s}" + "".join(f"{v:>10s}" for v in views) + "   (MRR@25)")
     for name, w in CONFIGS.items():
