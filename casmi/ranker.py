@@ -1,0 +1,113 @@
+"""Learned ranker (LightGBM lambdarank) over the candidate feature table.
+
+Training queries simulate class 2 (no reference spectrum, structure in the DB): ~1,000 COCONUT structures from
+train. Their own spectra are filtered out of the identity and analog hits, and they are left out of the
+fingerprint model used for the features (fp_model_rk.pt), so every feature looks like it would for an unseen
+test molecule. `in_train` is NOT a feature: every training truth is in train, no class-2 test answer is.
+
+  python -m casmi.ranker queries   -> rk_queries.parquet, rk_structs.npy
+  python -m casmi.fingerprint train --epochs=16 --exclude=data/processed/rk_structs.npy --out=data/processed/fp_model_rk.pt
+  python -m casmi.ranker table     -> rk_table.parquet (channels + feature table)
+  python -m casmi.ranker fit       -> ranker.txt (+ held-out MRR on 20% of the training molecules)
+"""
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+
+from casmi import analog, library
+from casmi.spectra import ADDUCT_SHIFT
+
+TRAIN, CANDS, P = "data/raw/train.parquet", "data/processed/candidates.parquet", "data/processed/"
+MODEL = P + "ranker.txt"
+FEATURES = ["lib", "analog", "fpsim", "frag", "pop", "in_coconut",
+            "r_analog", "r_fpsim", "r_frag", "r_pop", "max_lib", "max_analog", "max_fpsim", "log_n"]
+
+
+def features(t: pd.DataFrame) -> pd.DataFrame:
+    """Raw evidence plus within-molecule context (percentile ranks, molecule maxima, list size)."""
+    f = t[["lib", "analog", "fpsim", "frag", "in_coconut"]].astype(float)
+    f["pop"] = np.log1p(t.pubmed.astype(float)) + np.log1p(t.patents.astype(float))
+    g = f.groupby(t.molecule_id.to_numpy())
+    for c in ["analog", "fpsim", "frag", "pop"]:
+        f[f"r_{c}"] = g[c].rank(pct=True)
+    for c in ["lib", "analog", "fpsim"]:
+        f[f"max_{c}"] = g[c].transform("max")
+    f["log_n"] = np.log(g["lib"].transform("size"))
+    return f[FEATURES]
+
+
+def make_queries(n=1000, per=5, seed=0):
+    t = pq.read_table(TRAIN, columns=["inchikey14", "ingest_lib", "adduct", "instrument_type", "num_peaks"]).to_pandas()
+    np_ik = set(t.inchikey14[t.ingest_lib == "enveda-np-examples"])
+    c = pd.read_parquet(CANDS, columns=["inchikey14", "in_coconut"])
+    coconut = set(c.inchikey14[c.in_coconut])
+    t = t[t.adduct.isin(ADDUCT_SHIFT) & (t.ingest_lib != "enveda-np-examples")
+          & t.inchikey14.isin(coconut) & ~t.inchikey14.isin(np_ik)]
+    structs = pd.Series(t.inchikey14.unique()).sample(n, random_state=seed).to_numpy()
+    t = t[t.inchikey14.isin(set(structs))].assign(tims=lambda d: d.instrument_type.fillna("").str.lower().str.contains("timstof"))
+    t = t.sort_values(["tims", "num_peaks"], ascending=False).groupby("inchikey14").head(per)
+    q = analog.read_rows(TRAIN, np.sort(t.index.to_numpy()), library.COLS + ["collision_energy_ev"]).reset_index(drop=True)
+    q = q.assign(molecule_id="r_" + q.inchikey14, spectrum_id="rs_" + q.index.astype(str))
+    q.to_parquet(P + "rk_queries.parquet")
+    np.save(P + "rk_structs.npy", structs.astype(object), allow_pickle=True)
+    print(f"{q.molecule_id.nunique()} molecules, {len(q)} spectra")
+
+
+def build_table():
+    from casmi import fingerprint
+    from casmi.predict import add_fp, candidate_table, channels
+    t0 = time.time()
+    q = pd.read_parquet(P + "rk_queries.parquet")
+    lib = library.read_near(TRAIN, q, columns=library.COLS)
+    lib = lib[lib.ingest_lib != "enveda-np-examples"]
+    reps = analog.read_rows(TRAIN, analog.pick_reps(TRAIN, exclude_libs=["enveda-np-examples"]), library.COLS)
+    print(f"library {len(lib):,}, reps {len(reps):,} ({time.time() - t0:.0f}s)", flush=True)
+    lib_hits, analogs = channels(q, lib, reps)
+    own = lambda d: d.molecule_id.str[2:] == d.inchikey14  # the query's own structure: class-2 simulation
+    lib_hits, analogs = lib_hits[~own(lib_hits)], analogs[~own(analogs)]
+    print(f"channels ({time.time() - t0:.0f}s)", flush=True)
+    t = candidate_table(q, lib_hits, analogs, pd.read_parquet(CANDS))
+    t = add_fp(t, fingerprint.predict(fingerprint.load(P + "fp_model_rk.pt"), q))
+    t.to_parquet(P + "rk_table.parquet")
+    print(f"table {len(t):,} rows, {t.molecule_id.nunique()} molecules ({time.time() - t0:.0f}s)")
+
+
+def mrr(t: pd.DataFrame, s: np.ndarray, truth) -> float:
+    """MRR@25 by standard InChIKey14 (good enough for model selection; final scoring uses the metric)."""
+    d = t.assign(s=s, hit=truth).sort_values(["molecule_id", "s"], ascending=[True, False])
+    d["r"] = d.groupby("molecule_id").cumcount() + 1
+    first = d[d.hit].groupby("molecule_id").r.min()
+    return float((1 / first[first <= 25]).sum() / d.molecule_id.nunique())
+
+
+def fit(rounds=400, seed=0):
+    import lightgbm as lgb
+    t = pd.read_parquet(P + "rk_table.parquet")
+    t["y"] = (t.inchikey14 == t.molecule_id.str[2:]).astype(int)
+    t = t[t.groupby("molecule_id").y.transform("max") == 1].sort_values("molecule_id").reset_index(drop=True)
+    mols = t.molecule_id.unique()
+    val = set(np.random.default_rng(seed).choice(mols, len(mols) // 5, replace=False))
+    tr, va = t[~t.molecule_id.isin(val)], t[t.molecule_id.isin(val)]
+    params = dict(objective="lambdarank", n_estimators=rounds, learning_rate=0.03, num_leaves=15, min_child_samples=30,
+                  subsample=0.8, subsample_freq=1, colsample_bytree=0.8, random_state=seed, verbose=-1)
+    m = lgb.LGBMRanker(**params)
+    m.fit(features(tr), tr.y, group=tr.groupby("molecule_id", sort=False).size().to_numpy())
+    lin = va.analog + va.lib.where(va.lib >= 0.75, 0) + va.fpsim + 0.02 * va.frag  # roughly the v2 linear score
+    print(f"{len(mols)} molecules with the truth in the pool; held-out {len(val)}:")
+    print(f"  linear v2-like MRR {mrr(va, lin.to_numpy(), va.y == 1):.4f} | ranker MRR {mrr(va, m.predict(features(va)), va.y == 1):.4f}")
+    print("  importance:", dict(sorted(zip(FEATURES, m.booster_.feature_importance("gain").round()), key=lambda x: -x[1])))
+    m = lgb.LGBMRanker(**params).fit(features(t), t.y, group=t.groupby("molecule_id", sort=False).size().to_numpy())
+    m.booster_.save_model(MODEL)
+    print(f"saved {MODEL} (trained on all {len(mols)} molecules)")
+
+
+def load(path=MODEL):
+    import lightgbm as lgb
+    return lgb.Booster(model_file=path)
+
+
+if __name__ == "__main__":
+    {"queries": make_queries, "table": build_table, "fit": fit}[sys.argv[1]]()

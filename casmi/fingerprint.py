@@ -101,14 +101,17 @@ def net(hidden=2048):
                          nn.Dropout(0.2), nn.Linear(hidden, NBITS))
 
 
-def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3, out=MODEL, hidden=2048):
-    """Spectrum -> fingerprint MLP. Held-out (np-examples) structures are excluded unless include_heldout."""
+def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3, out=MODEL, hidden=2048, exclude=None):
+    """Spectrum -> fingerprint MLP. Held-out (np-examples) structures are excluded unless include_heldout;
+    `exclude` = .npy of extra InChIKey14s to leave out (e.g. the ranker's training structures)."""
     import time
     import torch
     t0 = time.time()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     z = np.load(OUT)
     keep = np.ones(len(z["struct"]), bool) if include_heldout else ~z["heldout"]
+    if exclude:
+        keep &= ~np.isin(z["ik14"][z["struct"]], np.load(exclude, allow_pickle=True))
     peaks, meta = torch.from_numpy(z["peaks"][keep]), torch.from_numpy(z["meta"][keep])
     struct = torch.from_numpy(z["struct"][keep]).long()
     fps = torch.from_numpy(z["fps"]).to(dev)
@@ -182,4 +185,5 @@ if __name__ == "__main__":
         full = "--all" in sys.argv
         arg = lambda name, default: next((a.split("=")[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
         out = arg("out", MODEL.replace(".pt", "_all.pt") if full else MODEL)
-        train(include_heldout=full, epochs=int(arg("epochs", 8)), hidden=int(arg("hidden", 2048)), out=out)
+        train(include_heldout=full, epochs=int(arg("epochs", 8)), hidden=int(arg("hidden", 2048)), out=out,
+              exclude=arg("exclude", None))
