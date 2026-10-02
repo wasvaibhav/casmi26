@@ -1,0 +1,16 @@
+# Backups
+
+One folder per scored version: the exact `casmi/` code, Kaggle notebook, `requirements.txt` and the
+`submission.csv` that notebook produced on Kaggle. Restore a version by copying its `casmi/` over the repo's.
+
+Score = Kaggle **public leaderboard** MRR@25 (higher is better; one molecule ~ 0.0025, noise ~ +-0.02).
+CV = local `python -m casmi.validate` on 250 enveda-np-examples molecules (p1 library / p2 database / p3 novel);
+CV is optimistic and does not track the LB well, the LB score is the one that counts.
+
+Rule from the user (2026-10-03): GitHub push only after a version scores **0.350+** on the LB.
+
+| # | Backup folder | Date (UTC) | What it is | CV p1 / p2 / p3 | LB score | Kaggle notebook |
+|---|---|---|---|---|---|---|
+| 1 | `v0_lb0.163` | 2026-09-30 | identity library search, then DB candidates by popularity | 0.919 / 0.635 / 0.036 | **0.163** | casmi26-submit v1 |
+| 2 | `v1A_lb0.221` | 2026-10-02 | analog propagation + gated library (0.75) + 0.05 frag + 0.05 popularity | 0.928 / 0.795 / 0.036 | **0.221** | casmi26-submit v2 |
+| 3 | `v1B_lb0.225` | 2026-10-02 | analog propagation + gated library (0.75), no frag, no popularity (env `CASMI_WEIGHTS='{"w_frag": 0, "mu": 0}'`) | 0.853 / 0.524 / 0.045 | **0.225** (best) | casmi26-submit-b v1 |

@@ -76,5 +76,106 @@ def prep():
     print(f"wrote {OUT}: {len(peaks):,} spectra, {len(smiles):,} structures, held-out spectra {sum(held):,}")
 
 
-if __name__ == "__main__" and sys.argv[1:] == ["prep"]:
-    prep()
+MODEL = "data/processed/fp_model.pt"
+NFRAG, NLOSS = 1000, 500  # 1-Da bins: fragment m/z < 1000, neutral loss < 500
+
+
+def featurize(peaks, meta):
+    """Torch: (B,64,2) peaks + (B,13) meta -> (B, NFRAG + NLOSS + 13) binned sqrt intensities."""
+    import torch
+    mz, it = peaks[..., 0], peaks[..., 1].clamp(min=0).sqrt()
+    B = mz.shape[0]
+    frag = torch.zeros(B, NFRAG, device=mz.device)
+    frag.scatter_add_(1, mz.long().clamp(0, NFRAG - 1), it * (mz > 0) * (mz < NFRAG))
+    loss = meta[:, :1] * 1000 - mz  # precursor - fragment
+    lossv = it * (mz > 0) * (loss >= 1) * (loss < NLOSS)
+    nl = torch.zeros(B, NLOSS, device=mz.device)
+    nl.scatter_add_(1, loss.long().clamp(0, NLOSS - 1), lossv)
+    return torch.cat([frag, nl, meta], 1)
+
+
+def net():
+    import torch.nn as nn
+    d = NFRAG + NLOSS + 3 + len(ADDUCTS)
+    return nn.Sequential(nn.Linear(d, 2048), nn.ReLU(), nn.Dropout(0.2), nn.Linear(2048, 2048), nn.ReLU(),
+                         nn.Dropout(0.2), nn.Linear(2048, NBITS))
+
+
+def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3):
+    """Spectrum -> fingerprint MLP. Held-out (np-examples) structures are excluded unless include_heldout."""
+    import time
+    import torch
+    t0 = time.time()
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    z = np.load(OUT)
+    keep = np.ones(len(z["struct"]), bool) if include_heldout else ~z["heldout"]
+    peaks, meta = torch.from_numpy(z["peaks"][keep]), torch.from_numpy(z["meta"][keep])
+    struct = torch.from_numpy(z["struct"][keep]).long()
+    fps = torch.from_numpy(z["fps"]).to(dev)
+    shifts = torch.arange(7, -1, -1, device=dev, dtype=torch.uint8)
+    model = net().to(dev)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    steps = epochs * (len(struct) // bs)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=steps)
+    lossf = torch.nn.BCEWithLogitsLoss()
+    print(f"training on {len(struct):,} spectra, {dev}, {steps} steps", flush=True)
+    for ep in range(epochs):
+        model.train()
+        perm, tot = torch.randperm(len(struct)), 0.0
+        for k in range(len(struct) // bs):
+            i = perm[k * bs:(k + 1) * bs]
+            x = featurize(peaks[i].to(dev, non_blocking=True), meta[i].to(dev, non_blocking=True))
+            y = ((fps[struct[i].to(dev)][:, :, None] >> shifts) & 1).reshape(len(i), -1).float()
+            loss = lossf(model(x), y)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            sched.step()
+            tot += loss.item()
+        print(f"epoch {ep + 1}/{epochs}: loss {tot / (len(struct) // bs):.4f} ({time.time() - t0:.0f}s)", flush=True)
+    torch.save({k: v.half() for k, v in model.state_dict().items()}, MODEL)
+    print(f"saved {MODEL}")
+
+
+def load(path=MODEL):
+    import torch
+    model = net()
+    model.load_state_dict({k: v.float() for k, v in torch.load(path, map_location="cpu").items()})
+    return model.eval()
+
+
+def predict(model, queries) -> dict:
+    """Mean predicted bit probabilities per molecule_id (several spectra -> one fingerprint)."""
+    import torch
+    with torch.no_grad():
+        peaks = torch.from_numpy(np.stack([top_peaks(m, i, p) for m, i, p in
+                                           zip(queries.ms2_mzs, queries.ms2_normalized_intensities, queries.precursor_mz)]))
+        meta = torch.from_numpy(np.stack([meta_row(p, ce, mode == "positive", a) if a in ADDUCT_SHIFT else
+                                          meta_row(p, ce, mode == "positive", "[M+H]+" if mode == "positive" else "[M-H]-")
+                                          for p, ce, mode, a in zip(queries.precursor_mz, queries.collision_energy_ev,
+                                                                     queries.ionization_mode, queries.adduct)]))
+        prob = torch.sigmoid(model(featurize(peaks, meta))).numpy()
+    return {mid: prob[np.flatnonzero(queries.molecule_id.to_numpy() == mid)].mean(0) for mid in queries.molecule_id.unique()}
+
+
+def tanimoto(prob: np.ndarray, smiles_list) -> np.ndarray:
+    """Continuous Tanimoto between predicted bit probabilities and each candidate's fingerprint."""
+    bits = np.stack([cached_bits(s) for s in smiles_list]).astype(np.float32) if len(smiles_list) else np.zeros((0, NBITS))
+    inter = bits @ prob
+    return inter / (prob.sum() + bits.sum(1) - inter + 1e-9)
+
+
+_bits_cache = {}
+
+
+def cached_bits(smiles: str) -> np.ndarray:
+    if smiles not in _bits_cache:
+        _bits_cache[smiles] = fingerprint_bits(smiles) if isinstance(smiles, str) else np.zeros(NBITS, np.uint8)
+    return _bits_cache[smiles]
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["prep"]:
+        prep()
+    elif sys.argv[1:2] == ["train"]:
+        train(include_heldout="--all" in sys.argv)

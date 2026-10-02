@@ -19,6 +19,17 @@ def test_meta_and_bits():
     assert b.dtype == np.uint8 and 0 < b.sum() < 20 and fingerprint_bits("junk(").sum() == 0
 
 
+def test_featurize_bins_fragments_and_losses():
+    import torch
+    from casmi.fingerprint import featurize, net
+    p = torch.from_numpy(np.stack([top_peaks([100.0, 150.5, 300.0], [1.0, 0.5, 0.2], 320.0)]))
+    m = torch.from_numpy(np.stack([meta_row(320.0, [20.0], True, "[M+H]+")]))
+    x = featurize(p, m)
+    assert torch.nonzero(x[0, :1000]).flatten().tolist() == [100, 150, 300]
+    assert torch.nonzero(x[0, 1000:1500]).flatten().tolist() == [20, 169, 220]  # 320 - fragment
+    assert net()(x).shape == (1, 2048)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

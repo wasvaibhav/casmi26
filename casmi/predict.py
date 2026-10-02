@@ -63,15 +63,27 @@ def candidate_table(queries, lib_hits, analogs, cands, ppm=10.0, p=3.0, n_analog
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols)
 
 
+def add_fp(t: pd.DataFrame, fp_pred: dict) -> pd.DataFrame:
+    """fpsim = continuous Tanimoto between the molecule's predicted fingerprint and each candidate's."""
+    from casmi import fingerprint
+    fpsim = np.zeros(len(t))
+    for mid, idx in t.groupby("molecule_id").indices.items():
+        if mid in fp_pred:
+            fpsim[idx] = fingerprint.tanimoto(fp_pred[mid], t.smiles.to_numpy()[idx].tolist())
+    return t.assign(fpsim=fpsim)
+
+
 def _z(x: pd.Series, by: pd.Series) -> pd.Series:
     g = x.groupby(by)
     return ((x - g.transform("mean")) / (g.transform("std").fillna(0) + 1e-9)).fillna(0)
 
 
-def score(t: pd.DataFrame, w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0, lib_tau=0.0) -> np.ndarray:
+def score(t: pd.DataFrame, w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0, lib_tau=0.0, w_fp=0.0) -> np.ndarray:
     pop = np.log1p(t.pubmed.astype(float)) + np.log1p(t.patents.astype(float))
     lib = t.lib.where(t.lib >= lib_tau, 0.0)  # weak identity hits are usually other structures' spectra
     s = w_lib * lib + w_analog * t.analog + w_frag * _z(t.frag.astype(float), t.molecule_id) + mu * _z(pop, t.molecule_id)
+    if w_fp:
+        s = s + w_fp * t.fpsim
     return (s + 1e-6 * pop).to_numpy()  # pop breaks exact ties
 
 
@@ -111,7 +123,14 @@ if __name__ == "__main__":
     print(f"library {len(lib):,} spectra, reps {len(reps):,} ({time.time() - t0:.0f}s)", flush=True)
     lib_hits, analogs = channels(test, lib, reps)
     print(f"channels done ({time.time() - t0:.0f}s)", flush=True)
-    sub = submission(candidate_table(test, lib_hits, analogs, cands), test.molecule_id.unique(), **weights)
+    t = candidate_table(test, lib_hits, analogs, cands)
+    model_path = os.path.join(os.path.dirname(sys.argv[2] if len(sys.argv) > 2 else "data/processed/candidates.parquet"), "fp_model.pt")
+    if weights.get("w_fp"):
+        assert os.path.exists(model_path), f"w_fp set but no model at {model_path}"
+        from casmi import fingerprint
+        t = add_fp(t, fingerprint.predict(fingerprint.load(model_path), test))
+        print(f"fingerprint channel added ({time.time() - t0:.0f}s)", flush=True)
+    sub = submission(t, test.molecule_id.unique(), **weights)
     validate(sub)
     assert set(sub.molecule_id) == set(test.molecule_id)
     sub.to_csv("submission.csv", index=False)
