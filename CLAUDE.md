@@ -51,7 +51,11 @@ kaggle competitions download -c enveda-CASMI26-molecule-id-mass-spectra -p data/
 - Ask before adding a dependency; pin it in requirements.txt.
 
 ## Status
-Pipeline: `python -m casmi.candidates` (3 min) -> `python -m casmi.validate` (~17 min) -> `python -m casmi.predict`.
+Pipeline: `python -m casmi.candidates` (3 min) -> `python -m casmi.validate` -> `python -m casmi.predict` (10 min
+local, 12-14 min on Kaggle CPU). validate: `--fresh` recomputes channels (5.5 min), `--rebuild` recomputes the
+cached feature tables (3.5 min; needed after changing channel code or candidates), plain run only re-ranks.
+Weights live in `casmi/predict.py:WEIGHTS`; a variant notebook just sets env `CASMI_WEIGHTS='{"mu": 0}'`
+before calling `python -m casmi.predict` (variant B = kernel `casmi26-submit-b`).
 
 CV = `python -m casmi.validate` (250 enveda-np-examples molecules, 1,184 spectra):
 | Version | proxy 1 (library) | proxy 2 (DB) | proxy 3 (novel) |
