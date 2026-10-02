@@ -105,6 +105,18 @@ popularity-type features. Analog propagation alone moved LB +0.06 (public notebo
 Next levers (in order): spectrum->fingerprint model channel, learned ranker on the feature table with an honest
 (obscure-molecule) CV panel, forward-simulation isomer re-rank, reciprocal-rank fusion with a second engine.
 
+Grid 3 (spectrum->fingerprint MLP, `python -m casmi.fingerprint prep|train`, 2.12M spectra, 8 epochs, 4 min on
+RTX 4050; trained WITHOUT the 250 CV structures, so all views are honest; `python -m casmi.validate --fp`):
+| config | p1 | p2 | p3 | p2 noPCL |
+|---|---|---|---|---|
+| B (gate 0.75 + analog) | 0.853 | 0.524 | 0.045 | 0.538 |
+| fp only | 0.410 | 0.412 | 0.022 | 0.431 |
+| B + 0.5 fp | 0.853 | 0.550 | 0.045 | 0.560 |
+| B + 1 fp | 0.849 | 0.550 | 0.044 | 0.564 |
+| B + 2 fp | 0.839 | 0.560 | 0.045 | 0.571 |
+| B + 1 fp + 0.02 frag (= v2) | 0.857 | 0.565 | 0.048 | 0.582 |
+Submission model = same recipe incl. CV structures (`train --all` -> fp_model_all.pt, uploaded as fp_model.pt).
+
 Grid 1 (feature-table ranker, channels cached: 327 s; tables 191 s; grid ~5 min). Columns p1/p2/p3/p2-noPCL
 (noPCL = pool without PubChemLite-only structures):
 | config | p1 | p2 | p3 | p2 noPCL |

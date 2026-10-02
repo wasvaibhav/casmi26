@@ -94,14 +94,14 @@ def featurize(peaks, meta):
     return torch.cat([frag, nl, meta], 1)
 
 
-def net():
+def net(hidden=2048):
     import torch.nn as nn
     d = NFRAG + NLOSS + 3 + len(ADDUCTS)
-    return nn.Sequential(nn.Linear(d, 2048), nn.ReLU(), nn.Dropout(0.2), nn.Linear(2048, 2048), nn.ReLU(),
-                         nn.Dropout(0.2), nn.Linear(2048, NBITS))
+    return nn.Sequential(nn.Linear(d, hidden), nn.ReLU(), nn.Dropout(0.2), nn.Linear(hidden, hidden), nn.ReLU(),
+                         nn.Dropout(0.2), nn.Linear(hidden, NBITS))
 
 
-def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3):
+def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3, out=MODEL, hidden=2048):
     """Spectrum -> fingerprint MLP. Held-out (np-examples) structures are excluded unless include_heldout."""
     import time
     import torch
@@ -113,7 +113,7 @@ def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3):
     struct = torch.from_numpy(z["struct"][keep]).long()
     fps = torch.from_numpy(z["fps"]).to(dev)
     shifts = torch.arange(7, -1, -1, device=dev, dtype=torch.uint8)
-    model = net().to(dev)
+    model = net(hidden).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     steps = epochs * (len(struct) // bs)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=steps)
@@ -133,14 +133,15 @@ def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3):
             sched.step()
             tot += loss.item()
         print(f"epoch {ep + 1}/{epochs}: loss {tot / (len(struct) // bs):.4f} ({time.time() - t0:.0f}s)", flush=True)
-    torch.save({k: v.half() for k, v in model.state_dict().items()}, MODEL)
-    print(f"saved {MODEL}")
+    torch.save({k: v.half() for k, v in model.state_dict().items()}, out)
+    print(f"saved {out}")
 
 
 def load(path=MODEL):
     import torch
-    model = net()
-    model.load_state_dict({k: v.float() for k, v in torch.load(path, map_location="cpu").items()})
+    sd = torch.load(path, map_location="cpu")
+    model = net(hidden=sd["0.weight"].shape[0])
+    model.load_state_dict({k: v.float() for k, v in sd.items()})
     return model.eval()
 
 
@@ -177,5 +178,8 @@ def cached_bits(smiles: str) -> np.ndarray:
 if __name__ == "__main__":
     if sys.argv[1:] == ["prep"]:
         prep()
-    elif sys.argv[1:2] == ["train"]:
-        train(include_heldout="--all" in sys.argv)
+    elif sys.argv[1:2] == ["train"]:  # --all: final model incl. CV structures, saved separately so CV stays honest
+        full = "--all" in sys.argv
+        arg = lambda name, default: next((a.split("=")[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
+        out = arg("out", MODEL.replace(".pt", "_all.pt") if full else MODEL)
+        train(include_heldout=full, epochs=int(arg("epochs", 8)), hidden=int(arg("hidden", 2048)), out=out)

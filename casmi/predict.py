@@ -15,8 +15,9 @@ from casmi.spectra import neutral_mass
 
 FALLBACK = "C"  # every molecule needs >= 1 guess or Kaggle rejects the file
 INFO = ["pubmed", "patents", "annotypes", "in_coconut", "in_pcl", "in_train"]
-# Best CV row of grid 2 (CLAUDE.md experiment log); override with env CASMI_WEIGHTS='{"mu": 0}' etc.
-WEIGHTS = dict(w_lib=1.0, w_analog=1.0, w_frag=0.05, mu=0.05, lib_tau=0.75)
+# v2 = best LB config (v1B: gated lib + analog) + fingerprint model + light frag, best CV row of grid 3.
+# Override with env CASMI_WEIGHTS='{"mu": 0}' etc.
+WEIGHTS = dict(w_lib=1.0, w_analog=1.0, w_frag=0.02, mu=0.0, lib_tau=0.75, w_fp=1.0)
 DROP_PCL_ONLY = True  # PubChemLite-only structures: never helped in CV; extra PubChem isomers are decoys
 
 

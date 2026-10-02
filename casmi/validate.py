@@ -96,7 +96,9 @@ def main():
         tables[v] = pd.read_parquet(path)
     if "--fp" in sys.argv:  # model was trained without the val structures, so every view stays honest
         from casmi import fingerprint
-        fp_pred = fingerprint.predict(fingerprint.load(), q)
+        model = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--model=")), fingerprint.MODEL)
+        print("fingerprint model:", model, flush=True)
+        fp_pred = fingerprint.predict(fingerprint.load(model), q)
         tables = {v: add_fp(t, fp_pred) for v, t in tables.items()}
     print(f"feature tables ready ({time.time() - t0:.0f}s)\n", flush=True)
 
