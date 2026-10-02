@@ -98,6 +98,12 @@ structures 100-1,300 Da (275k train, 470k COCONUT, 446k PubChemLite). Adduct mat
 | # | Change | p1 | p2 | p3 | LB | Notes |
 |---|---|---|---|---|---|---|
 | v0 | identity search, then DB by popularity | 0.919 | 0.635 | 0.036 | 0.163 | effectively library-only |
+| v1A | analog + gated lib 0.75 + 0.05 frag + 0.05 pop | 0.928 | 0.795 | 0.036 | 0.221 | Kaggle 14 min |
+| v1B | analog + gated lib 0.75 (no frag, no pop) | 0.853 | 0.524 | 0.045 | **0.225** | best; rank 1412/2185 (2026-10-03) |
+A vs B: CV said popularity+frag = +0.27 on p2; LB says -0.004 (noise). np-examples CV is useless for
+popularity-type features. Analog propagation alone moved LB +0.06 (public notebook saw +0.08 at this stage).
+Next levers (in order): spectrum->fingerprint model channel, learned ranker on the feature table with an honest
+(obscure-molecule) CV panel, forward-simulation isomer re-rank, reciprocal-rank fusion with a second engine.
 
 Grid 1 (feature-table ranker, channels cached: 327 s; tables 191 s; grid ~5 min). Columns p1/p2/p3/p2-noPCL
 (noPCL = pool without PubChemLite-only structures):
