@@ -59,18 +59,23 @@ def make_queries(n=1000, per=5, seed=0):
 def build_table():
     from casmi import fingerprint
     from casmi.predict import add_fp, candidate_table, channels
+    from pathlib import Path
     t0 = time.time()
     q = pd.read_parquet(P + "rk_queries.parquet")
-    lib = library.read_near(TRAIN, q, columns=library.COLS)
-    lib = lib[lib.ingest_lib != "enveda-np-examples"]
-    reps = analog.read_rows(TRAIN, analog.pick_reps(TRAIN, exclude_libs=["enveda-np-examples"]), library.COLS)
-    print(f"library {len(lib):,}, reps {len(reps):,} ({time.time() - t0:.0f}s)", flush=True)
-    lib_hits, analogs = channels(q, lib, reps)
-    own = lambda d: d.molecule_id.str[2:] == d.inchikey14  # the query's own structure: class-2 simulation
-    lib_hits, analogs = lib_hits[~own(lib_hits)], analogs[~own(analogs)]
-    print(f"channels ({time.time() - t0:.0f}s)", flush=True)
-    t = candidate_table(q, lib_hits, analogs, pd.read_parquet(CANDS))
-    t = add_fp(t, fingerprint.predict(fingerprint.load(P + "fp_model_rk.pt"), q))
+    base = Path(P + "rk_table_base.parquet")  # each stage cached: a late failure costs nothing
+    if not base.exists():
+        lib = library.read_near(TRAIN, q, columns=library.COLS)
+        lib = lib[lib.ingest_lib != "enveda-np-examples"]
+        reps = analog.read_rows(TRAIN, analog.pick_reps(TRAIN, exclude_libs=["enveda-np-examples"]), library.COLS)
+        print(f"library {len(lib):,}, reps {len(reps):,} ({time.time() - t0:.0f}s)", flush=True)
+        lib_hits, analogs = channels(q, lib, reps)
+        del lib, reps
+        own = lambda d: d.molecule_id.str[2:] == d.inchikey14  # the query's own structure: class-2 simulation
+        lib_hits, analogs = lib_hits[~own(lib_hits)], analogs[~own(analogs)]
+        print(f"channels ({time.time() - t0:.0f}s)", flush=True)
+        candidate_table(q, lib_hits, analogs, pd.read_parquet(CANDS)).to_parquet(base)
+        print(f"base table ({time.time() - t0:.0f}s)", flush=True)
+    t = add_fp(pd.read_parquet(base), fingerprint.predict(fingerprint.load(P + "fp_model_rk.pt"), q))
     t.to_parquet(P + "rk_table.parquet")
     print(f"table {len(t):,} rows, {t.molecule_id.nunique()} molecules ({time.time() - t0:.0f}s)")
 
@@ -107,6 +112,11 @@ def fit(rounds=400, seed=0):
 def load(path=MODEL):
     import lightgbm as lgb
     return lgb.Booster(model_file=path)
+
+
+def add_rk(t: pd.DataFrame, booster) -> pd.DataFrame:
+    """Ranker score per candidate row (needs the fpsim column from predict.add_fp)."""
+    return t.assign(rk=booster.predict(features(t)))
 
 
 if __name__ == "__main__":

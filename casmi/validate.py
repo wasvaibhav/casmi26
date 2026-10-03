@@ -47,7 +47,17 @@ CONFIGS_FP = {  # grid 3: spectrum -> fingerprint model channel (needs data/proc
     "B + 2 fp": {**B, "w_fp": 2},
     "B + 1 fp + .02 frag": {**B, "w_fp": 1, "w_frag": 0.02},
 }
-if "--fp" in sys.argv:
+CONFIGS_RK = {  # grid 4: learned ranker (needs --fp with the ranker's fp model, and data/processed/ranker.txt)
+    "B + 1 fp + .02 frag (linear)": {**B, "w_fp": 1, "w_frag": 0.02},
+    "B + 2 fp (linear)": {**B, "w_fp": 2},
+    "rk only": dict(w_lib=0, w_analog=0, w_rk=1),
+    "rk + gate.75 lib x10": dict(w_lib=10, lib_tau=0.75, w_analog=0, w_rk=1),
+    "rk + gate.9 lib x10": dict(w_lib=10, lib_tau=0.9, w_analog=0, w_rk=1),
+    "rk + gate.75 lib x1": dict(w_lib=1, lib_tau=0.75, w_analog=0, w_rk=1),
+}
+if "--rk" in sys.argv:
+    CONFIGS = CONFIGS_RK
+elif "--fp" in sys.argv:
     CONFIGS = CONFIGS_FP
 elif "--only-new" in sys.argv:  # re-run just the rows added last
     CONFIGS = dict(list(CONFIGS.items())[-3:])
@@ -100,6 +110,10 @@ def main():
         print("fingerprint model:", model, flush=True)
         fp_pred = fingerprint.predict(fingerprint.load(model), q)
         tables = {v: add_fp(t, fp_pred) for v, t in tables.items()}
+    if "--rk" in sys.argv:
+        from casmi import ranker
+        booster = ranker.load()
+        tables = {v: ranker.add_rk(t, booster) for v, t in tables.items()}
     print(f"feature tables ready ({time.time() - t0:.0f}s)\n", flush=True)
 
     print(f"{'config':28s}" + "".join(f"{v:>10s}" for v in views) + "   (MRR@25)")

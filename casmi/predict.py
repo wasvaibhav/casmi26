@@ -79,12 +79,14 @@ def _z(x: pd.Series, by: pd.Series) -> pd.Series:
     return ((x - g.transform("mean")) / (g.transform("std").fillna(0) + 1e-9)).fillna(0)
 
 
-def score(t: pd.DataFrame, w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0, lib_tau=0.0, w_fp=0.0) -> np.ndarray:
+def score(t: pd.DataFrame, w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0, lib_tau=0.0, w_fp=0.0, w_rk=0.0) -> np.ndarray:
     pop = np.log1p(t.pubmed.astype(float)) + np.log1p(t.patents.astype(float))
     lib = t.lib.where(t.lib >= lib_tau, 0.0)  # weak identity hits are usually other structures' spectra
     s = w_lib * lib + w_analog * t.analog + w_frag * _z(t.frag.astype(float), t.molecule_id) + mu * _z(pop, t.molecule_id)
     if w_fp:
         s = s + w_fp * t.fpsim
+    if w_rk:  # learned ranker score (casmi.ranker.add_rk); trained on class-2 simulations only
+        s = s + w_rk * t.rk
     return (s + 1e-6 * pop).to_numpy()  # pop breaks exact ties
 
 
