@@ -109,7 +109,8 @@ Fingerprint model variants (trained without CV structures; `validate --fp --mode
 better; next submission should use the 4096-wide model trained on all data.
 RAM: this laptop has ~4 GB free with the user's apps open. Never run two big jobs at once (ranker table + GPU
 training thrashed at 0.2 GB free); the ranker table is built in 8 chunks with one shared analog index.
-Backups of every scored version: backup/ (+ backup/backup.md). GitHub push only once LB >= 0.300 (user rule, lowered from 0.350).
+Backups of every scored version: backup/ (+ backup/backup.md). User rule (2026-10-03, after v3 = 0.323): Kaggle submit AND GitHub push only at 0.450+ (projected for submit,
+scored for push); ask before any measurement submission below that. Next-phase prompt: GOAL_450_PROMPT.md.
 A vs B: CV said popularity+frag = +0.27 on p2; LB says -0.004 (noise). np-examples CV is useless for
 popularity-type features. Analog propagation alone moved LB +0.06 (public notebook saw +0.08 at this stage).
 Next levers (in order): spectrum->fingerprint model channel, learned ranker on the feature table with an honest
