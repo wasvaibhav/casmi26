@@ -99,7 +99,13 @@ structures 100-1,300 Da (275k train, 470k COCONUT, 446k PubChemLite). Adduct mat
 |---|---|---|---|---|---|---|
 | v0 | identity search, then DB by popularity | 0.919 | 0.635 | 0.036 | 0.163 | effectively library-only |
 | v1A | analog + gated lib 0.75 + 0.05 frag + 0.05 pop | 0.928 | 0.795 | 0.036 | 0.221 | Kaggle 14 min |
-| v1B | analog + gated lib 0.75 (no frag, no pop) | 0.853 | 0.524 | 0.045 | **0.225** | best; rank 1412/2185 (2026-10-03) |
+| v1B | analog + gated lib 0.75 (no frag, no pop) | 0.853 | 0.524 | 0.045 | 0.225 | rank 1412/2185 (2026-10-03) |
+| v2 | v1B + fingerprint MLP (8 ep, all data) + 0.02 frag | 0.857 | 0.565 | 0.048 | **0.250** | Kaggle 13 min; fp channel transfers to LB |
+
+Fingerprint model variants (trained without CV structures; `validate --fp --model=...`), fp-only p2 / best combo p2:
+8 ep 2048 hidden: 0.412 / 0.565 | 16 ep (E1, fp_model_e16.pt): 0.477 / 0.571 | E2 (4096 hidden, 12 ep, train loss
+0.0476, fp_model_h4096.pt): see below.
+Backups of every scored version: backup/ (+ backup/backup.md). GitHub push only once LB >= 0.350 (user rule).
 A vs B: CV said popularity+frag = +0.27 on p2; LB says -0.004 (noise). np-examples CV is useless for
 popularity-type features. Analog propagation alone moved LB +0.06 (public notebook saw +0.08 at this stage).
 Next levers (in order): spectrum->fingerprint model channel, learned ranker on the feature table with an honest

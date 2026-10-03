@@ -13,5 +13,5 @@ Rule from the user (2026-10-03): GitHub push only after a version scores **0.350
 |---|---|---|---|---|---|---|
 | 1 | `v0_lb0.163` | 2026-09-30 | identity library search, then DB candidates by popularity | 0.919 / 0.635 / 0.036 | **0.163** | casmi26-submit v1 |
 | 2 | `v1A_lb0.221` | 2026-10-02 | analog propagation + gated library (0.75) + 0.05 frag + 0.05 popularity | 0.928 / 0.795 / 0.036 | **0.221** | casmi26-submit v2 |
-| 3 | `v1B_lb0.225` | 2026-10-02 | analog propagation + gated library (0.75), no frag, no popularity (env `CASMI_WEIGHTS='{"w_frag": 0, "mu": 0}'`) | 0.853 / 0.524 / 0.045 | **0.225** (best) | casmi26-submit-b v1 |
-| 4 | `v2_lb_pending` | 2026-10-02 | v1B + spectrum->fingerprint MLP (8 epochs, all data; `fp_model.pt` included) + 0.02 frag | 0.857 / 0.565 / 0.048 | pending: see Kaggle Submissions page, then rename folder to `v2_lb<score>` | casmi26-submit v3 |
+| 3 | `v1B_lb0.225` | 2026-10-02 | analog propagation + gated library (0.75), no frag, no popularity (env `CASMI_WEIGHTS='{"w_frag": 0, "mu": 0}'`) | 0.853 / 0.524 / 0.045 | **0.225** | casmi26-submit-b v1 |
+| 4 | `v2_lb0.250` | 2026-10-02 | v1B + spectrum->fingerprint MLP (8 epochs, all data; `fp_model.pt` included) + 0.02 frag | 0.857 / 0.565 / 0.048 | **0.250** (best) | casmi26-submit v3 |
