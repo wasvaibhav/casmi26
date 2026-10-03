@@ -15,9 +15,10 @@ from casmi.spectra import neutral_mass
 
 FALLBACK = "C"  # every molecule needs >= 1 guess or Kaggle rejects the file
 INFO = ["pubmed", "patents", "annotypes", "in_coconut", "in_pcl", "in_train"]
-# v2 = best LB config (v1B: gated lib + analog) + fingerprint model + light frag, best CV row of grid 3.
-# Override with env CASMI_WEIGHTS='{"mu": 0}' etc.
-WEIGHTS = dict(w_lib=1.0, w_analog=1.0, w_frag=0.02, mu=0.0, lib_tau=0.75, w_fp=1.0)
+# v3 = learned ranker (no lib/pop features) + strong gated library term + analog + fingerprint, best CV row of
+# grid 7 (CLAUDE.md). v2 was dict(w_lib=1, w_analog=1, w_frag=0.02, mu=0, lib_tau=0.75, w_fp=1) -> LB 0.250.
+# Override with env CASMI_WEIGHTS='{"w_rk": 0}' etc.
+WEIGHTS = dict(w_lib=10.0, lib_tau=0.75, w_analog=4.0, w_fp=4.0, w_rk=1.0, w_frag=0.0, mu=0.0)
 DROP_PCL_ONLY = True  # PubChemLite-only structures: never helped in CV; extra PubChem isomers are decoys
 
 
@@ -79,13 +80,18 @@ def _z(x: pd.Series, by: pd.Series) -> pd.Series:
     return ((x - g.transform("mean")) / (g.transform("std").fillna(0) + 1e-9)).fillna(0)
 
 
-def score(t: pd.DataFrame, w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0, lib_tau=0.0, w_fp=0.0, w_rk=0.0) -> np.ndarray:
+def score(t: pd.DataFrame, w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0, lib_tau=0.0, w_fp=0.0, w_rk=0.0,
+          route_tau=None) -> np.ndarray:
     pop = np.log1p(t.pubmed.astype(float)) + np.log1p(t.patents.astype(float))
     lib = t.lib.where(t.lib >= lib_tau, 0.0)  # weak identity hits are usually other structures' spectra
     s = w_lib * lib + w_analog * t.analog + w_frag * _z(t.frag.astype(float), t.molecule_id) + mu * _z(pop, t.molecule_id)
     if w_fp:
         s = s + w_fp * t.fpsim
-    if w_rk:  # learned ranker score (casmi.ranker.add_rk); trained on class-2 simulations only
+    if route_tau is not None:  # router: library knows the compound -> linear score, otherwise the learned ranker
+        # (the ranker only saw class-2 simulations, where a near-identical library match was never the answer)
+        known = t.lib.groupby(t.molecule_id).transform("max") >= route_tau
+        s = s.where(known, w_rk * t.rk)
+    elif w_rk:  # learned ranker score (casmi.ranker.add_rk)
         s = s + w_rk * t.rk
     return (s + 1e-6 * pop).to_numpy()  # pop breaks exact ties
 
@@ -133,6 +139,12 @@ if __name__ == "__main__":
         from casmi import fingerprint
         t = add_fp(t, fingerprint.predict(fingerprint.load(model_path), test))
         print(f"fingerprint channel added ({time.time() - t0:.0f}s)", flush=True)
+    if weights.get("w_rk"):
+        rk_path = os.path.join(os.path.dirname(model_path), "ranker.txt")
+        assert os.path.exists(rk_path) and "fpsim" in t, f"w_rk needs {rk_path} and the fingerprint channel"
+        from casmi import ranker
+        t = ranker.add_rk(t, ranker.load(rk_path))
+        print(f"ranker added ({time.time() - t0:.0f}s)", flush=True)
     sub = submission(t, test.molecule_id.unique(), **weights)
     validate(sub)
     assert set(sub.molecule_id) == set(test.molecule_id)

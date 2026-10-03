@@ -126,6 +126,24 @@ RTX 4050; trained WITHOUT the 250 CV structures, so all views are honest; `pytho
 | B + 1 fp + 0.02 frag (= v2) | 0.857 | 0.565 | 0.048 | 0.582 |
 Submission model = same recipe incl. CV structures (`train --all` -> fp_model_all.pt, uploaded as fp_model.pt).
 
+Learned ranker (casmi/ranker.py; LightGBM lambdarank, native API). Training = 1,000 simulated class-2 molecules
+(COCONUT structures from train, own spectra filtered out of lib/analog hits, excluded from fp_model_rk.pt which is
+4096-wide/12 ep), 147k candidate rows, 924 molecules with the truth in the pool. Held-out (184) sim MRR:
+linear v2-like 0.480 | ranker all features 0.717 | no pop 0.639 | no pop, no lib/max_lib 0.594.
+Pitfalls found: pop is biased in the sim (truths have public spectra); lib/max_lib teach "library match = decoy"
+(truth's own spectra are removed in the sim) -> ranker with lib scored p1 0.20. Fixed by dropping them and adding
+a strong gated library term outside the ranker. A per-molecule router on max lib did NOT work (p1 0.75 at best;
+the lib score is averaged over all spectra so class-1 and class-2 overlap).
+CV with fp_model_rk + ranker_drop-lib-max_lib-pop-r_pop (`validate --fp --blend [--blend2]`):
+| config | p1 | p2 | p3 | p2 noPCL |
+|---|---|---|---|---|
+| linear v2 weights (4096 fp model) | 0.851 | 0.595 | 0.048 | 0.606 |
+| rk only | 0.767 | 0.662 | 0.022 | 0.655 |
+| R = rk + 10 * lib gated at 0.75 | 0.856 | 0.641 | 0.026 | 0.633 |
+| R + 2 analog + 2 fp | 0.867 | 0.649 | 0.028 | 0.654 |
+| R + 4 analog + 4 fp (= v3) | 0.872 | 0.657 | 0.028 | 0.659 |
+Projected LB for v3 ~ 0.30-0.31 (v2 0.250 + ~0.6 x CV p2 gain).
+
 Grid 1 (feature-table ranker, channels cached: 327 s; tables 191 s; grid ~5 min). Columns p1/p2/p3/p2-noPCL
 (noPCL = pool without PubChemLite-only structures):
 | config | p1 | p2 | p3 | p2 noPCL |

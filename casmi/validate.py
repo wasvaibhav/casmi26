@@ -55,7 +55,40 @@ CONFIGS_RK = {  # grid 4: learned ranker (needs --fp with the ranker's fp model,
     "rk + gate.9 lib x10": dict(w_lib=10, lib_tau=0.9, w_analog=0, w_rk=1),
     "rk + gate.75 lib x1": dict(w_lib=1, lib_tau=0.75, w_analog=0, w_rk=1),
 }
-if "--rk" in sys.argv:
+LIN = {**B, "w_fp": 1, "w_frag": 0.02}  # v2 linear score
+CONFIGS_ROUTE = {  # grid 5: route per molecule -- library match >= tau -> linear, else ranker
+    "linear (v2)": LIN,
+    "rk only": dict(w_lib=0, w_analog=0, w_rk=1),
+    "route .6": {**LIN, "w_rk": 1, "route_tau": 0.6},
+    "route .75": {**LIN, "w_rk": 1, "route_tau": 0.75},
+    "route .85": {**LIN, "w_rk": 1, "route_tau": 0.85},
+    "route .9": {**LIN, "w_rk": 1, "route_tau": 0.9},
+}
+R = dict(w_lib=10, lib_tau=0.75, w_analog=0, w_rk=1)  # ranker + strong gated library term
+CONFIGS_BLEND = {  # grid 6: ranker blended with the linear evidence
+    "R (rk + gate.75 lib x10)": R,
+    "R gate .7": {**R, "lib_tau": 0.7},
+    "R gate .8": {**R, "lib_tau": 0.8},
+    "R + 1 analog": {**R, "w_analog": 1},
+    "R + 2 analog": {**R, "w_analog": 2},
+    "R + 1 fp": {**R, "w_fp": 1},
+    "R + 1 analog + 1 fp": {**R, "w_analog": 1, "w_fp": 1},
+    "R + 2 analog + 2 fp": {**R, "w_analog": 2, "w_fp": 2},
+}
+if "--blend2" in sys.argv:  # grid 7: push the blend weights further
+    CONFIGS_BLEND = {
+        "R + 2 analog + 2 fp": {**R, "w_analog": 2, "w_fp": 2},
+        "R + 3 analog + 3 fp": {**R, "w_analog": 3, "w_fp": 3},
+        "R + 4 analog + 4 fp": {**R, "w_analog": 4, "w_fp": 4},
+        "R + 2 analog + 4 fp": {**R, "w_analog": 2, "w_fp": 4},
+        "R gate.8 + 3 analog + 3 fp": {**R, "lib_tau": 0.8, "w_analog": 3, "w_fp": 3},
+        "R + 3 an + 3 fp + .05 frag": {**R, "w_analog": 3, "w_fp": 3, "w_frag": 0.05},
+    }
+if "--blend" in sys.argv:
+    CONFIGS = CONFIGS_BLEND
+elif "--route" in sys.argv:
+    CONFIGS = CONFIGS_ROUTE
+elif "--rk" in sys.argv:
     CONFIGS = CONFIGS_RK
 elif "--fp" in sys.argv:
     CONFIGS = CONFIGS_FP
@@ -110,9 +143,11 @@ def main():
         print("fingerprint model:", model, flush=True)
         fp_pred = fingerprint.predict(fingerprint.load(model), q)
         tables = {v: add_fp(t, fp_pred) for v, t in tables.items()}
-    if "--rk" in sys.argv:
+    if any(f in sys.argv for f in ("--rk", "--route", "--blend")):
         from casmi import ranker
-        booster = ranker.load()
+        rk_path = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--ranker=")), ranker.MODEL)
+        print("ranker:", rk_path, flush=True)
+        booster = ranker.load(rk_path)
         tables = {v: ranker.add_rk(t, booster) for v, t in tables.items()}
     print(f"feature tables ready ({time.time() - t0:.0f}s)\n", flush=True)
 

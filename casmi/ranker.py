@@ -24,6 +24,9 @@ TRAIN, CANDS, P = "data/raw/train.parquet", "data/processed/candidates.parquet",
 MODEL = P + "ranker.txt"
 FEATURES = ["lib", "analog", "fpsim", "frag", "pop", "in_coconut",
             "r_analog", "r_fpsim", "r_frag", "r_pop", "max_lib", "max_analog", "max_fpsim", "log_n"]
+# Popularity is biased in the simulation (training truths have public spectra, so they are better studied than
+# real class-2 answers; same bias that made pop look great in CV and do nothing on the LB). --no-pop drops it.
+POP = ["pop", "r_pop"]
 
 
 def features(t: pd.DataFrame) -> pd.DataFrame:
@@ -104,23 +107,28 @@ def mrr(t: pd.DataFrame, s: np.ndarray, truth) -> float:
 
 def fit(rounds=400, seed=0):
     import lightgbm as lgb
+    # --drop=a,b: leave features out. In the class-2 simulation the truth's own spectra are removed, so every
+    # candidate with lib > 0 is a decoy -> lib/max_lib teach "library match = wrong", backwards for class 1.
+    drop = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--drop=")), [])
+    drop += POP if "--no-pop" in sys.argv else []
+    cols = [c for c in FEATURES if c not in drop]
+    out = MODEL.replace(".txt", "_drop-" + "-".join(sorted(drop)) + ".txt") if drop else MODEL
     t = pd.read_parquet(P + "rk_table.parquet")
     t["y"] = (t.inchikey14 == t.molecule_id.str[2:]).astype(int)
     t = t[t.groupby("molecule_id").y.transform("max") == 1].sort_values("molecule_id").reset_index(drop=True)
     mols = t.molecule_id.unique()
     val = set(np.random.default_rng(seed).choice(mols, len(mols) // 5, replace=False))
     tr, va = t[~t.molecule_id.isin(val)], t[t.molecule_id.isin(val)]
-    params = dict(objective="lambdarank", n_estimators=rounds, learning_rate=0.03, num_leaves=15, min_child_samples=30,
-                  subsample=0.8, subsample_freq=1, colsample_bytree=0.8, random_state=seed, verbose=-1)
-    m = lgb.LGBMRanker(**params)
-    m.fit(features(tr), tr.y, group=tr.groupby("molecule_id", sort=False).size().to_numpy())
+    params = dict(objective="lambdarank", learning_rate=0.03, num_leaves=15, min_data_in_leaf=30, bagging_fraction=0.8,
+                  bagging_freq=1, feature_fraction=0.8, seed=seed, verbose=-1)  # native API: no scikit-learn needed
+    data = lambda d: lgb.Dataset(features(d)[cols], d.y, group=d.groupby("molecule_id", sort=False).size().to_numpy())
+    b = lgb.train(params, data(tr), num_boost_round=rounds)
     lin = va.analog + va.lib.where(va.lib >= 0.75, 0) + va.fpsim + 0.02 * va.frag  # roughly the v2 linear score
-    print(f"{len(mols)} molecules with the truth in the pool; held-out {len(val)}:")
-    print(f"  linear v2-like MRR {mrr(va, lin.to_numpy(), va.y == 1):.4f} | ranker MRR {mrr(va, m.predict(features(va)), va.y == 1):.4f}")
-    print("  importance:", dict(sorted(zip(FEATURES, m.booster_.feature_importance("gain").round()), key=lambda x: -x[1])))
-    m = lgb.LGBMRanker(**params).fit(features(t), t.y, group=t.groupby("molecule_id", sort=False).size().to_numpy())
-    m.booster_.save_model(MODEL)
-    print(f"saved {MODEL} (trained on all {len(mols)} molecules)")
+    print(f"{len(mols)} molecules with the truth in the pool; held-out {len(val)}; features {cols}")
+    print(f"  linear v2-like MRR {mrr(va, lin.to_numpy(), va.y == 1):.4f} | ranker MRR {mrr(va, b.predict(features(va)[cols]), va.y == 1):.4f}")
+    print("  importance:", {k: int(v) for k, v in sorted(zip(cols, b.feature_importance("gain")), key=lambda x: -x[1])})
+    lgb.train(params, data(t), num_boost_round=rounds).save_model(out)
+    print(f"saved {out} (trained on all {len(mols)} molecules)")
 
 
 def load(path=MODEL):
@@ -130,7 +138,7 @@ def load(path=MODEL):
 
 def add_rk(t: pd.DataFrame, booster) -> pd.DataFrame:
     """Ranker score per candidate row (needs the fpsim column from predict.add_fp)."""
-    return t.assign(rk=booster.predict(features(t)))
+    return t.assign(rk=booster.predict(features(t)[booster.feature_name()]))  # the model knows its own columns
 
 
 if __name__ == "__main__":
