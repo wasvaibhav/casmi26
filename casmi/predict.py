@@ -20,6 +20,7 @@ INFO = ["pubmed", "patents", "annotypes", "in_coconut", "in_pcl", "in_train"]
 # Override with env CASMI_WEIGHTS='{"w_rk": 0}' etc.
 WEIGHTS = dict(w_lib=10.0, lib_tau=0.75, w_analog=4.0, w_fp=4.0, w_rk=1.0, w_frag=0.0, mu=0.0)
 DROP_PCL_ONLY = True  # PubChemLite-only structures: never helped in CV; extra PubChem isomers are decoys
+FP_MODELS = ["fp_model.pt"]  # files next to candidates.parquet; several = averaged ensemble (e.g. + fp_model_merged.pt)
 
 
 def consensus_mass(queries: pd.DataFrame) -> pd.Series:
@@ -133,14 +134,15 @@ if __name__ == "__main__":
     lib_hits, analogs = channels(test, lib, reps)
     print(f"channels done ({time.time() - t0:.0f}s)", flush=True)
     t = candidate_table(test, lib_hits, analogs, cands)
-    model_path = os.path.join(os.path.dirname(sys.argv[2] if len(sys.argv) > 2 else "data/processed/candidates.parquet"), "fp_model.pt")
+    assets = os.path.dirname(sys.argv[2] if len(sys.argv) > 2 else "data/processed/candidates.parquet")
     if weights.get("w_fp"):
-        assert os.path.exists(model_path), f"w_fp set but no model at {model_path}"
+        paths = [os.path.join(assets, f) for f in FP_MODELS]
+        assert all(map(os.path.exists, paths)), f"w_fp set but missing one of {paths}"
         from casmi import fingerprint
-        t = add_fp(t, fingerprint.predict(fingerprint.load(model_path), test))
-        print(f"fingerprint channel added ({time.time() - t0:.0f}s)", flush=True)
+        t = add_fp(t, fingerprint.predict_all(paths, test))
+        print(f"fingerprint channel added from {FP_MODELS} ({time.time() - t0:.0f}s)", flush=True)
     if weights.get("w_rk"):
-        rk_path = os.path.join(os.path.dirname(model_path), "ranker.txt")
+        rk_path = os.path.join(assets, "ranker.txt")
         assert os.path.exists(rk_path) and "fpsim" in t, f"w_rk needs {rk_path} and the fingerprint channel"
         from casmi import ranker
         t = ranker.add_rk(t, ranker.load(rk_path))

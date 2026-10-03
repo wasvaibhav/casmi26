@@ -30,6 +30,18 @@ def test_featurize_bins_fragments_and_losses():
     assert net()(x).shape == (1, 2048)
 
 
+def test_merge_sums_peaks_and_averages_meta():
+    import torch
+    from casmi.fingerprint import NFRAG, NLOSS, merge
+    F = NFRAG + NLOSS
+    f = torch.zeros(1, 3, F + 13)
+    f[0, 0, 100], f[0, 1, 100], f[0, 1, 200], f[0, 2, 300] = 1.0, 1.0, 0.5, 9.0  # spectrum 3 is masked out
+    f[0, 0, F], f[0, 1, F] = 0.2, 0.4
+    x = merge(f, torch.tensor([[True, True, False]]))
+    assert x[0, 100] == 1.0 and x[0, 200] == 0.25 and x[0, 300] == 0  # summed, re-normalised, mask respected
+    assert abs(x[0, F] - 0.3) < 1e-6  # meta averaged
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

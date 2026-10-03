@@ -101,9 +101,22 @@ def net(hidden=2048):
                          nn.Dropout(0.2), nn.Linear(hidden, NBITS))
 
 
-def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3, out=MODEL, hidden=2048, exclude=None):
+def merge(feats, mask):
+    """(B,K,F) per-spectrum features + (B,K) mask -> (B,F): peak blocks summed and re-normalised, meta averaged.
+    Used identically in merged training and at test time (a molecule's spectra -> one input)."""
+    import torch
+    m = mask.unsqueeze(-1).float()
+    F = NFRAG + NLOSS
+    pk = (feats[..., :F] * m).sum(1)
+    pk = pk / pk.amax(1, keepdim=True).clamp(min=1e-9)
+    return torch.cat([pk, (feats[..., F:] * m).sum(1) / m.sum(1).clamp(min=1)], 1)
+
+
+def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3, out=MODEL, hidden=2048, exclude=None, merged=False):
     """Spectrum -> fingerprint MLP. Held-out (np-examples) structures are excluded unless include_heldout;
-    `exclude` = .npy of extra InChIKey14s to leave out (e.g. the ranker's training structures)."""
+    `exclude` = .npy of extra InChIKey14s to leave out (e.g. the ranker's training structures).
+    merged=True: each sample is 1-4 random spectra of one structure merged (see merge); an epoch = one pass
+    over the structures."""
     import time
     import torch
     t0 = time.time()
@@ -112,44 +125,61 @@ def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3, out=MODEL, hidden=2
     keep = np.ones(len(z["struct"]), bool) if include_heldout else ~z["heldout"]
     if exclude:
         keep &= ~np.isin(z["ik14"][z["struct"]], np.load(exclude, allow_pickle=True))
-    peaks, meta = torch.from_numpy(z["peaks"][keep]), torch.from_numpy(z["meta"][keep])
-    struct = torch.from_numpy(z["struct"][keep]).long()
+    sel = np.flatnonzero(keep)
+    sel = sel[np.argsort(z["struct"][sel], kind="stable")]  # spectra grouped by structure (needed for merged)
+    peaks, meta = torch.from_numpy(z["peaks"][sel]), torch.from_numpy(z["meta"][sel])  # one copy, not two
+    s_np = z["struct"][sel]
+    struct = torch.from_numpy(s_np).long()
+    uniq, starts, counts = (torch.from_numpy(a).long() for a in np.unique(s_np, return_index=True, return_counts=True))
     fps = torch.from_numpy(z["fps"]).to(dev)
     shifts = torch.arange(7, -1, -1, device=dev, dtype=torch.uint8)
     model = net(hidden).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
-    steps = epochs * (len(struct) // bs)
+    n = len(uniq) if merged else len(struct)
+    steps = epochs * (n // bs)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=steps)
     lossf = torch.nn.BCEWithLogitsLoss()
-    print(f"training on {len(struct):,} spectra, {dev}, {steps} steps", flush=True)
+    print(f"training on {len(struct):,} spectra / {len(uniq):,} structures, merged={merged}, {dev}, {steps} steps", flush=True)
+    K = 4
     for ep in range(epochs):
         model.train()
-        perm, tot = torch.randperm(len(struct)), 0.0
-        for k in range(len(struct) // bs):
+        perm, tot = torch.randperm(n), 0.0
+        for k in range(n // bs):
             i = perm[k * bs:(k + 1) * bs]
-            x = featurize(peaks[i].to(dev, non_blocking=True), meta[i].to(dev, non_blocking=True))
-            y = ((fps[struct[i].to(dev)][:, :, None] >> shifts) & 1).reshape(len(i), -1).float()
+            if merged:
+                rows = starts[i, None] + (torch.rand(len(i), K) * counts[i, None]).long()  # with replacement
+                mask = torch.arange(K)[None] < torch.randint(1, K + 1, (len(i), 1))
+                f = featurize(peaks[rows.flatten()].to(dev), meta[rows.flatten()].to(dev)).view(len(i), K, -1)
+                x, s = merge(f, mask.to(dev)), uniq[i]
+            else:
+                x, s = featurize(peaks[i].to(dev, non_blocking=True), meta[i].to(dev, non_blocking=True)), struct[i]
+            y = ((fps[s.to(dev)][:, :, None] >> shifts) & 1).reshape(len(i), -1).float()
             loss = lossf(model(x), y)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
             sched.step()
             tot += loss.item()
-        print(f"epoch {ep + 1}/{epochs}: loss {tot / (len(struct) // bs):.4f} ({time.time() - t0:.0f}s)", flush=True)
-    torch.save({k: v.half() for k, v in model.state_dict().items()}, out)
+        print(f"epoch {ep + 1}/{epochs}: loss {tot / (n // bs):.4f} ({time.time() - t0:.0f}s)", flush=True)
+    sd = {k: v.half() for k, v in model.state_dict().items()}
+    sd["merged"] = torch.tensor(int(merged))  # predict_all picks the right input format
+    torch.save(sd, out)
     print(f"saved {out}")
 
 
 def load(path=MODEL):
     import torch
     sd = torch.load(path, map_location="cpu")
+    merged = bool(sd.pop("merged", torch.tensor(0)).item())
     model = net(hidden=sd["0.weight"].shape[0])
     model.load_state_dict({k: v.float() for k, v in sd.items()})
+    model.merged = merged
     return model.eval()
 
 
 def predict(model, queries) -> dict:
-    """Mean predicted bit probabilities per molecule_id (several spectra -> one fingerprint)."""
+    """Predicted bit probabilities per molecule_id: per-spectrum model -> mean over spectra;
+    merged model -> one prediction from all of the molecule's spectra merged."""
     import torch
     with torch.no_grad():
         peaks = torch.from_numpy(np.stack([top_peaks(m, i, p) for m, i, p in
@@ -158,8 +188,20 @@ def predict(model, queries) -> dict:
                                           meta_row(p, ce, mode == "positive", "[M+H]+" if mode == "positive" else "[M-H]-")
                                           for p, ce, mode, a in zip(queries.precursor_mz, queries.collision_energy_ev,
                                                                      queries.ionization_mode, queries.adduct)]))
-        prob = torch.sigmoid(model(featurize(peaks, meta))).numpy()
-    return {mid: prob[np.flatnonzero(queries.molecule_id.to_numpy() == mid)].mean(0) for mid in queries.molecule_id.unique()}
+        feats = featurize(peaks, meta)
+        mids = queries.molecule_id.to_numpy()
+        rows = {mid: np.flatnonzero(mids == mid) for mid in queries.molecule_id.unique()}
+        if getattr(model, "merged", False):
+            return {mid: torch.sigmoid(model(merge(feats[r][None], torch.ones(1, len(r), dtype=torch.bool))))[0].numpy()
+                    for mid, r in rows.items()}
+        prob = torch.sigmoid(model(feats)).numpy()
+    return {mid: prob[r].mean(0) for mid, r in rows.items()}
+
+
+def predict_all(paths, queries) -> dict:
+    """Average of several models' per-molecule predictions (e.g. per-spectrum + merged)."""
+    preds = [predict(load(p), queries) for p in paths]
+    return {mid: np.mean([p[mid] for p in preds], 0) for mid in preds[0]}
 
 
 def tanimoto(prob: np.ndarray, smiles_list) -> np.ndarray:
@@ -186,4 +228,4 @@ if __name__ == "__main__":
         arg = lambda name, default: next((a.split("=")[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
         out = arg("out", MODEL.replace(".pt", "_all.pt") if full else MODEL)
         train(include_heldout=full, epochs=int(arg("epochs", 8)), hidden=int(arg("hidden", 2048)), out=out,
-              exclude=arg("exclude", None))
+              exclude=arg("exclude", None), merged="--merged" in sys.argv, bs=int(arg("bs", 2048)))

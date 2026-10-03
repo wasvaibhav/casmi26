@@ -141,7 +141,7 @@ def main():
         from casmi import fingerprint
         model = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--model=")), fingerprint.MODEL)
         print("fingerprint model:", model, flush=True)
-        fp_pred = fingerprint.predict(fingerprint.load(model), q)
+        fp_pred = fingerprint.predict_all(model.split(","), q)  # comma-separated paths -> averaged ensemble
         tables = {v: add_fp(t, fp_pred) for v, t in tables.items()}
     if any(f in sys.argv for f in ("--rk", "--route", "--blend")):
         from casmi import ranker

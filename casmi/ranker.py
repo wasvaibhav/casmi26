@@ -92,7 +92,9 @@ def build_table():
         print(f"channels ({time.time() - t0:.0f}s)", flush=True)
         candidate_table(q, lib_hits, analogs, pd.read_parquet(CANDS)).to_parquet(base)
         print(f"base table ({time.time() - t0:.0f}s)", flush=True)
-    t = add_fp(pd.read_parquet(base), fingerprint.predict(fingerprint.load(P + "fp_model_rk.pt"), q))
+    fp_paths = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--fp=")), P + "fp_model_rk.pt").split(",")
+    print("fingerprint models:", fp_paths, flush=True)
+    t = add_fp(pd.read_parquet(base), fingerprint.predict_all(fp_paths, q))
     t.to_parquet(P + "rk_table.parquet")
     print(f"table {len(t):,} rows, {t.molecule_id.nunique()} molecules ({time.time() - t0:.0f}s)")
 
