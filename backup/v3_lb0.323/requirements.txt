@@ -1,0 +1,8 @@
+# rdkit pin is part of the metric (tautomer canonicalization changes between releases)
+rdkit==2026.3.3
+pandas==3.0.6
+pyarrow==25.0.1
+numpy==2.4.6
+ms_entropy==1.5.2
+# GPU build: pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128 (Kaggle has torch preinstalled)
+torch==2.11.0

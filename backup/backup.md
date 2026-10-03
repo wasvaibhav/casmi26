@@ -16,4 +16,5 @@ submit to Kaggle only when a version is expected to score **above 0.300**. Expec
 | 1 | `v0_lb0.163` | 2026-09-30 | identity library search, then DB candidates by popularity | 0.919 / 0.635 / 0.036 | **0.163** | casmi26-submit v1 |
 | 2 | `v1A_lb0.221` | 2026-10-02 | analog propagation + gated library (0.75) + 0.05 frag + 0.05 popularity | 0.928 / 0.795 / 0.036 | **0.221** | casmi26-submit v2 |
 | 3 | `v1B_lb0.225` | 2026-10-02 | analog propagation + gated library (0.75), no frag, no popularity (env `CASMI_WEIGHTS='{"w_frag": 0, "mu": 0}'`) | 0.853 / 0.524 / 0.045 | **0.225** | casmi26-submit-b v1 |
-| 4 | `v2_lb0.250` | 2026-10-02 | v1B + spectrum->fingerprint MLP (8 epochs, all data; `fp_model.pt` included) + 0.02 frag | 0.857 / 0.565 / 0.048 | **0.250** (best) | casmi26-submit v3 |
+| 4 | `v2_lb0.250` | 2026-10-02 | v1B + spectrum->fingerprint MLP (8 epochs, all data; `fp_model.pt` included) + 0.02 frag | 0.857 / 0.565 / 0.048 | **0.250** | casmi26-submit v3 |
+| 5 | `v3_lb0.323` | 2026-10-03 | LightGBM ranker (no lib/pop features) + 10x library gated at 0.75 + 4 analog + 4 fingerprint (4096-wide fp model, all data); `fp_model.pt` + `ranker.txt` included | 0.872 / 0.657 / 0.028 | **0.323** (best) | casmi26-submit v4 |

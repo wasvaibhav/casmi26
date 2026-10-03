@@ -100,7 +100,8 @@ structures 100-1,300 Da (275k train, 470k COCONUT, 446k PubChemLite). Adduct mat
 | v0 | identity search, then DB by popularity | 0.919 | 0.635 | 0.036 | 0.163 | effectively library-only |
 | v1A | analog + gated lib 0.75 + 0.05 frag + 0.05 pop | 0.928 | 0.795 | 0.036 | 0.221 | Kaggle 14 min |
 | v1B | analog + gated lib 0.75 (no frag, no pop) | 0.853 | 0.524 | 0.045 | 0.225 | rank 1412/2185 (2026-10-03) |
-| v2 | v1B + fingerprint MLP (8 ep, all data) + 0.02 frag | 0.857 | 0.565 | 0.048 | **0.250** | Kaggle 13 min; fp channel transfers to LB |
+| v2 | v1B + fingerprint MLP (8 ep, all data) + 0.02 frag | 0.857 | 0.565 | 0.048 | 0.250 | Kaggle 13 min; fp channel transfers to LB |
+| v3 | LightGBM ranker (no lib/pop) + 10x gated lib + 4 analog + 4 fp (4096-wide fp) | 0.872 | 0.657 | 0.028 | **0.323** | Kaggle 15 min; projection 0.30-0.31 was conservative |
 
 Fingerprint model variants (trained without CV structures; `validate --fp --model=...`), fp-only p2 / best combo p2:
 8 ep 2048 hidden: 0.412 / 0.565 | 16 ep (E1, fp_model_e16.pt): 0.477 / 0.571 | E2 (4096 hidden, 12 ep, train loss
