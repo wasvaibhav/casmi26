@@ -7,7 +7,9 @@ Score = Kaggle **public leaderboard** MRR@25 (higher is better; one molecule ~ 0
 CV = local `python -m casmi.validate` on 250 enveda-np-examples molecules (p1 library / p2 database / p3 novel);
 CV is optimistic and does not track the LB well, the LB score is the one that counts.
 
-Rule from the user (2026-10-03, updated): GitHub push only after a version scores **0.300+** on the LB.
+Rules from the user (2026-10-03): GitHub push only after a version scores **0.300+** on the LB, and
+submit to Kaggle only when a version is expected to score **above 0.300**. Expected LB is estimated from CV
+(no-popularity configs only): v1B p2 0.524 -> 0.225, v2 p2 0.565 -> 0.250, so submit at CV p2 >= ~0.65 with p1 >= ~0.85.
 
 | # | Backup folder | Date (UTC) | What it is | CV p1 / p2 / p3 | LB score | Kaggle notebook |
 |---|---|---|---|---|---|---|

@@ -104,7 +104,10 @@ structures 100-1,300 Da (275k train, 470k COCONUT, 446k PubChemLite). Adduct mat
 
 Fingerprint model variants (trained without CV structures; `validate --fp --model=...`), fp-only p2 / best combo p2:
 8 ep 2048 hidden: 0.412 / 0.565 | 16 ep (E1, fp_model_e16.pt): 0.477 / 0.571 | E2 (4096 hidden, 12 ep, train loss
-0.0476, fp_model_h4096.pt): see below.
+0.0476, fp_model_h4096.pt): 0.515 / 0.589 (B + 2 fp) and 0.581 / p2-noPCL 0.600 (B + 1 fp + .02 frag) -> bigger is
+better; next submission should use the 4096-wide model trained on all data.
+RAM: this laptop has ~4 GB free with the user's apps open. Never run two big jobs at once (ranker table + GPU
+training thrashed at 0.2 GB free); the ranker table is built in 8 chunks with one shared analog index.
 Backups of every scored version: backup/ (+ backup/backup.md). GitHub push only once LB >= 0.300 (user rule, lowered from 0.350).
 A vs B: CV said popularity+frag = +0.27 on p2; LB says -0.004 (noise). np-examples CV is useless for
 popularity-type features. Analog propagation alone moved LB +0.06 (public notebook saw +0.08 at this stage).

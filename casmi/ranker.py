@@ -58,18 +58,32 @@ def make_queries(n=1000, per=5, seed=0):
 
 def build_table():
     from casmi import fingerprint
-    from casmi.predict import add_fp, candidate_table, channels
+    from casmi.predict import add_fp, candidate_table
     from pathlib import Path
     t0 = time.time()
     q = pd.read_parquet(P + "rk_queries.parquet")
     base = Path(P + "rk_table_base.parquet")  # each stage cached: a late failure costs nothing
     if not base.exists():
-        lib = library.read_near(TRAIN, q, columns=library.COLS)
-        lib = lib[lib.ingest_lib != "enveda-np-examples"]
-        reps = analog.read_rows(TRAIN, analog.pick_reps(TRAIN, exclude_libs=["enveda-np-examples"]), library.COLS)
-        print(f"library {len(lib):,}, reps {len(reps):,} ({time.time() - t0:.0f}s)", flush=True)
-        lib_hits, analogs = channels(q, lib, reps)
-        del lib, reps
+        # ponytail: one analog index + identity library per chunk of molecules keeps peak RAM at CV-run level
+        # (all 3,820 spectra at once needed 11 GB and thrashed a 16 GB laptop). Each chunk is saved as it
+        # finishes and skipped on re-run, so a killed run (30-min background limit) loses at most one chunk.
+        chunks = np.array_split(q.molecule_id.unique(), 8)
+        todo = [k for k in range(8) if not Path(P + f"rk_chunk{k}_an.parquet").exists()]
+        if todo:
+            reps = analog.read_rows(TRAIN, analog.pick_reps(TRAIN, exclude_libs=["enveda-np-examples"]), library.COLS)
+            rep_index = library.build(reps)
+            reps = reps.drop(columns=["ms2_mzs", "ms2_normalized_intensities"])  # the index keeps its own copy
+            for k in todo:
+                qc = q[q.molecule_id.isin(set(chunks[k]))]
+                lib = library.read_near(TRAIN, qc, columns=library.COLS)
+                lib = lib[lib.ingest_lib != "enveda-np-examples"]
+                library.rank(library.search(library.build(lib), lib, qc), qc).to_parquet(P + f"rk_chunk{k}_lib.parquet")
+                analog.search(rep_index, reps, qc).to_parquet(P + f"rk_chunk{k}_an.parquet")  # written last = done
+                print(f"chunk {k + 1}/8: library {len(lib):,} ({time.time() - t0:.0f}s)", flush=True)
+                del lib
+            del rep_index, reps
+        lib_hits = pd.concat([pd.read_parquet(P + f"rk_chunk{k}_lib.parquet") for k in range(8)], ignore_index=True)
+        analogs = pd.concat([pd.read_parquet(P + f"rk_chunk{k}_an.parquet") for k in range(8)], ignore_index=True)
         own = lambda d: d.molecule_id.str[2:] == d.inchikey14  # the query's own structure: class-2 simulation
         lib_hits, analogs = lib_hits[~own(lib_hits)], analogs[~own(analogs)]
         print(f"channels ({time.time() - t0:.0f}s)", flush=True)
