@@ -145,9 +145,9 @@ def main():
         tables = {v: add_fp(t, fp_pred) for v, t in tables.items()}
     if any(f in sys.argv for f in ("--rk", "--route", "--blend")):
         from casmi import ranker
-        rk_path = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--ranker=")), ranker.MODEL)
-        print("ranker:", rk_path, flush=True)
-        booster = ranker.load(rk_path)
+        rk_paths = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--ranker=")), ranker.MODELS)
+        print("ranker:", rk_paths, flush=True)
+        booster = ranker.load(rk_paths)
         tables = {v: ranker.add_rk(t, booster) for v, t in tables.items()}
     print(f"feature tables ready ({time.time() - t0:.0f}s)\n", flush=True)
 

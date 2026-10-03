@@ -144,7 +144,16 @@ CV with fp_model_rk + ranker_drop-lib-max_lib-pop-r_pop (`validate --fp --blend 
 | R = rk + 10 * lib gated at 0.75 | 0.856 | 0.641 | 0.026 | 0.633 |
 | R + 2 analog + 2 fp | 0.867 | 0.649 | 0.028 | 0.654 |
 | R + 4 analog + 4 fp (= v3) | 0.872 | 0.657 | 0.028 | 0.659 |
-Projected LB for v3 ~ 0.30-0.31 (v2 0.250 + ~0.6 x CV p2 gain).
+Projected LB for v3 ~ 0.30-0.31 (v2 0.250 + ~0.6 x CV p2 gain). Actual v3 LB: 0.323.
+
+Toward 0.450 (GOAL_450_PROMPT.md):
+- FAILED: merged-spectrum fp model (1-4 spectra of a structure summed per sample, 30 passes, fp_model_rk_merged.pt):
+  fp-only p2 0.352 vs per-spectrum 0.496; averaging both 0.482. Fewer distinct samples (268k structures vs 2.1M
+  spectra), higher loss. The public +0.019 did not reproduce. Not used.
+- Ranker v1 tuning on its table (3 splits): 0.606-0.627 for any rounds/leaves; 5-seed average +0.01; smaller trees
+  slightly better -> data-limited. => Ranker v2: 4,000 structures (3,000 COCONUT + 1,000 other), two views per
+  structure (c1 class-1: only the query's own source library removed; c2 class-2: structure removed), formula-group
+  features (n_formula, rank within formula), abs ppm, n_spec, 5 seeds, pool without PCL-only (= submission pool).
 
 Grid 1 (feature-table ranker, channels cached: 327 s; tables 191 s; grid ~5 min). Columns p1/p2/p3/p2-noPCL
 (noPCL = pool without PubChemLite-only structures):

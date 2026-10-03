@@ -21,10 +21,13 @@ RDLogger.DisableLog("rdApp.*")
 _morgan = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
 
 
-def pick_reps(path, exclude_libs=()) -> np.ndarray:
-    """Global row numbers of one spectrum per (structure, ion mode): timsTOF first, then the richest."""
+def pick_reps(path, exclude_libs=(), exclude_pairs=frozenset()) -> np.ndarray:
+    """Global row numbers of one spectrum per (structure, ion mode): timsTOF first, then the richest.
+    exclude_pairs: {"inchikey14|ingest_lib"} rows to skip (ranker simulations: the query's own source library)."""
     t = pq.read_table(path, columns=["inchikey14", "ionization_mode", "instrument_type", "num_peaks", "ingest_lib"]).to_pandas()
     t = t[~t.ingest_lib.isin(exclude_libs)]
+    if exclude_pairs:
+        t = t[~(t.inchikey14 + "|" + t.ingest_lib).isin(exclude_pairs)]
     t["tims"] = t.instrument_type.fillna("").str.lower().str.contains("timstof")
     t = t.sort_values(["tims", "num_peaks"], ascending=False)
     return np.sort(t.drop_duplicates(["inchikey14", "ionization_mode"]).index.to_numpy())

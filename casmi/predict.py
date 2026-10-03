@@ -5,8 +5,12 @@ Evidence per candidate: lib (identity search), analog (analog propagation), frag
 pop (PubChem popularity).
 score = W_LIB * lib + W_ANALOG * analog + W_FRAG * z(frag) + MU * z(pop), z taken within each molecule
 """
+from functools import lru_cache
+
 import numpy as np
 import pandas as pd
+from rdkit import Chem
+from rdkit.Chem.rdMolDescriptors import CalcMolFormula
 
 from casmi import analog, frag, library
 from casmi.candidates import lookup
@@ -21,6 +25,13 @@ INFO = ["pubmed", "patents", "annotypes", "in_coconut", "in_pcl", "in_train"]
 WEIGHTS = dict(w_lib=10.0, lib_tau=0.75, w_analog=4.0, w_fp=4.0, w_rk=1.0, w_frag=0.0, mu=0.0)
 DROP_PCL_ONLY = True  # PubChemLite-only structures: never helped in CV; extra PubChem isomers are decoys
 FP_MODELS = ["fp_model.pt"]  # files next to candidates.parquet; several = averaged ensemble (e.g. + fp_model_merged.pt)
+RANKER_MODELS = ["ranker.txt"]  # v3; several = seed-averaged (ranker v2: ranker_s0.txt ... ranker_s4.txt)
+
+
+@lru_cache(maxsize=2**20)
+def formula(smiles: str) -> str:
+    m = Chem.MolFromSmiles(smiles) if isinstance(smiles, str) else None
+    return CalcMolFormula(m) if m is not None else ""
 
 
 def consensus_mass(queries: pd.DataFrame) -> pd.Series:
@@ -50,19 +61,22 @@ def candidate_table(queries, lib_hits, analogs, cands, ppm=10.0, p=3.0, n_analog
     parts = []
     for mid, m in consensus_mass(queries).items():
         db = lookup(cands, m, ppm) if np.isfinite(m) else cands.iloc[:0]
-        t = db[["inchikey14", "smiles", *INFO]].assign(lib=0.0)
+        t = db[["inchikey14", "smiles", "mass", *INFO]].assign(lib=0.0)
         if mid in lib_by:
             hits = lib_by[mid].rename(columns={"score": "lib"})[["inchikey14", "smiles", "lib"]]
             t = pd.concat([t, hits], ignore_index=True)
-            t = t.groupby("inchikey14", sort=False).agg({"smiles": "first", "lib": "max", **{c: "max" for c in INFO}}).reset_index()
+            t = t.groupby("inchikey14", sort=False).agg({"smiles": "first", "mass": "first", "lib": "max",
+                                                         **{c: "max" for c in INFO}}).reset_index()
         t[INFO] = t[INFO].fillna(0)
         t[INFO[3:]] = t[INFO[3:]].astype(bool)  # flags; lib-only rows got 0
         t[INFO[:3]] = t[INFO[:3]].astype(np.int64)
         a = an_by.get(mid)
         t["analog"] = analog.propagate(t.smiles.tolist(), a.smiles.tolist(), a.sim.to_numpy(), p, n_analog) if a is not None else 0.0
         t["frag"] = [np.mean([frag.explained(s, *sp) for sp in specs[mid]]) for s in t.smiles]
-        parts.append(t.assign(molecule_id=mid))
-    cols = ["molecule_id", "inchikey14", "smiles", "lib", "analog", "frag", *INFO]
+        t["ppm"] = (t.mass - m) / m * 1e6  # lib-only rows have no DB mass -> NaN
+        t["formula"] = [formula(s) for s in t.smiles]  # same-formula isomers are ~98% of the errors
+        parts.append(t.assign(molecule_id=mid, n_spec=len(specs[mid])))
+    cols = ["molecule_id", "inchikey14", "smiles", "lib", "analog", "frag", "ppm", "formula", "n_spec", *INFO]
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols)
 
 
@@ -142,10 +156,10 @@ if __name__ == "__main__":
         t = add_fp(t, fingerprint.predict_all(paths, test))
         print(f"fingerprint channel added from {FP_MODELS} ({time.time() - t0:.0f}s)", flush=True)
     if weights.get("w_rk"):
-        rk_path = os.path.join(assets, "ranker.txt")
-        assert os.path.exists(rk_path) and "fpsim" in t, f"w_rk needs {rk_path} and the fingerprint channel"
+        rk_paths = [os.path.join(assets, f) for f in RANKER_MODELS]
+        assert all(map(os.path.exists, rk_paths)) and "fpsim" in t, f"w_rk needs {rk_paths} and the fingerprint channel"
         from casmi import ranker
-        t = ranker.add_rk(t, ranker.load(rk_path))
+        t = ranker.add_rk(t, ranker.load(rk_paths))
         print(f"ranker added ({time.time() - t0:.0f}s)", flush=True)
     sub = submission(t, test.molecule_id.unique(), **weights)
     validate(sub)
