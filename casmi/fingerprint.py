@@ -8,6 +8,7 @@ Prep (no torch): python -m casmi.fingerprint prep  ->  data/processed/fp_train.n
   heldout (N,)       bool     spectrum belongs to an enveda-np-examples structure (excluded from CV training)
 """
 import sys
+from pathlib import Path
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -77,6 +78,36 @@ def prep():
 
 
 MODEL = "data/processed/fp_model.pt"
+BIG = {"peaks": "data/processed/fp_peaks.npy", "meta": "data/processed/fp_meta.npy"}  # streamed out of OUT once
+
+
+def split_big(rows=200_000):
+    """One-time: stream the two big arrays out of the .npz into plain .npy files, a slice at a time, so training
+    can memory-map them (the laptop has ~1 GB free RAM; loading the npz member needs 1.1 GB at once)."""
+    import zipfile
+    with zipfile.ZipFile(OUT) as zf:
+        for name, path in BIG.items():
+            with zf.open(name + ".npy") as f:
+                version = np.lib.format.read_magic(f)
+                shape, fortran, dtype = np.lib.format._read_array_header(f, version)
+                out = np.lib.format.open_memmap(path, mode="w+", dtype=dtype, shape=shape)
+                per = int(np.prod(shape[1:]))
+                for i in range(0, shape[0], rows):
+                    n = min(rows, shape[0] - i)
+                    out[i:i + n] = np.frombuffer(f.read(n * per * dtype.itemsize), dtype).reshape((n, *shape[1:]))
+                out.flush()
+                del out
+            print(f"wrote {path} {shape}", flush=True)
+
+
+def gpu_array(path, dev, rows=200_000):
+    """Memory-mapped .npy -> one tensor on the GPU, copied a slice at a time (host RAM stays small)."""
+    import torch
+    a = np.load(path, mmap_mode="r")
+    t = torch.empty(a.shape, dtype=torch.float32, device=dev)
+    for i in range(0, len(a), rows):
+        t[i:i + rows] = torch.from_numpy(np.ascontiguousarray(a[i:i + rows]))
+    return t
 NFRAG, NLOSS = 1000, 500  # 1-Da bins: fragment m/z < 1000, neutral loss < 500
 
 
@@ -121,14 +152,20 @@ def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3, out=MODEL, hidden=2
     import torch
     t0 = time.time()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    z = np.load(OUT)
-    keep = np.ones(len(z["struct"]), bool) if include_heldout else ~z["heldout"]
+    z = np.load(OUT)  # only the small arrays are read from here; peaks/meta live on the GPU (see BIG)
+    struct_all = z["struct"]
+    keep = np.ones(len(struct_all), bool) if include_heldout else ~z["heldout"]
     if exclude:
-        keep &= ~np.isin(z["ik14"][z["struct"]], np.load(exclude, allow_pickle=True))
+        keep &= ~np.isin(z["ik14"][struct_all], np.load(exclude, allow_pickle=True))
     sel = np.flatnonzero(keep)
-    sel = sel[np.argsort(z["struct"][sel], kind="stable")]  # spectra grouped by structure (needed for merged)
-    peaks, meta = torch.from_numpy(z["peaks"][sel]), torch.from_numpy(z["meta"][sel])  # one copy, not two
-    s_np = z["struct"][sel]
+    sel = sel[np.argsort(struct_all[sel], kind="stable")]  # spectra grouped by structure (needed for merged)
+    if not all(Path(p).exists() for p in BIG.values()):
+        split_big()
+    gpu_peaks, gpu_meta = gpu_array(BIG["peaks"], dev), gpu_array(BIG["meta"], dev)
+    sel_gpu = torch.from_numpy(sel).to(dev)
+    peaks = lambda idx: gpu_peaks[sel_gpu[idx.to(dev)]]  # idx = positions in sel
+    meta = lambda idx: gpu_meta[sel_gpu[idx.to(dev)]]
+    s_np = struct_all[sel]
     struct = torch.from_numpy(s_np).long()
     uniq, starts, counts = (torch.from_numpy(a).long() for a in np.unique(s_np, return_index=True, return_counts=True))
     fps = torch.from_numpy(z["fps"]).to(dev)
@@ -149,10 +186,10 @@ def train(include_heldout=False, epochs=8, bs=2048, lr=1e-3, out=MODEL, hidden=2
             if merged:
                 rows = starts[i, None] + (torch.rand(len(i), K) * counts[i, None]).long()  # with replacement
                 mask = torch.arange(K)[None] < torch.randint(1, K + 1, (len(i), 1))
-                f = featurize(peaks[rows.flatten()].to(dev), meta[rows.flatten()].to(dev)).view(len(i), K, -1)
+                f = featurize(peaks(rows.flatten()), meta(rows.flatten())).view(len(i), K, -1)
                 x, s = merge(f, mask.to(dev)), uniq[i]
             else:
-                x, s = featurize(peaks[i].to(dev, non_blocking=True), meta[i].to(dev, non_blocking=True)), struct[i]
+                x, s = featurize(peaks(i), meta(i)), struct[i]
             y = ((fps[s.to(dev)][:, :, None] >> shifts) & 1).reshape(len(i), -1).float()
             loss = lossf(model(x), y)
             opt.zero_grad(set_to_none=True)

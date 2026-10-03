@@ -81,6 +81,10 @@ def build_table():
     pairs = set(q.inchikey14 + "|" + q.ingest_lib)  # the query's own source library is removed for its structure
     chunks = np.array_split(np.sort(q.inchikey14.unique()), NCHUNK)
     todo = [k for k in range(NCHUNK) if not Path(V + f"c{k}.parquet").exists()]
+    part = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--part=")), None)
+    if part:  # --part=i/n: parallel worker i of n builds only its own chunks, then exits (run once more to finish)
+        i, n = map(int, part.split("/"))
+        todo = [k for k in todo if k % n == i]
     if todo:
         cands = pd.read_parquet(CANDS)
         cands = cands[~(cands.in_pcl & ~cands.in_coconut & ~cands.in_train)]  # same pool as the submission
@@ -104,6 +108,8 @@ def build_table():
             print(f"chunk {k + 1}/{NCHUNK}: library {len(lib):,} ({time.time() - t0:.0f}s)", flush=True)
             del lib
         del rep_index, reps, cands
+    if part:
+        return
     t = pd.concat([pd.read_parquet(V + f"c{k}.parquet") for k in range(NCHUNK)], ignore_index=True)
     qa = pd.concat([q.assign(molecule_id=pre + q.inchikey14) for pre in ("c1_", "c2_")], ignore_index=True)
     t = add_fp(t, fingerprint.predict_all([P + "fp_model_rk2.pt"], qa))

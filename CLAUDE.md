@@ -1,5 +1,20 @@
 # CASMI 2026 (Kaggle: enveda-CASMI26-molecule-id-mass-spectra)
 
+## RESUME HERE (paused 2026-10-03 for a laptop restart)
+Best: v3 = LB 0.323 (backup/v3_lb0.323 + v3_lb0.323_full.zip). Goal 0.450 (GOAL_450_PROMPT.md); submit/push only at 0.450+.
+Paused in the middle of ranker v2 (code done, tests pass, nothing running):
+- Done: rk2_queries.parquet / rk2_structs.npy (4,000 structures, 15,701 spectra) in data/processed.
+- Blocked locally by RAM (~0.3-1 GB available: Docker vmmem 4.1 GB + Codex sandbox VM 4.1 GB, the latter needs
+  admin to stop). After the restart check `(Get-Counter '\Memory\Available MBytes')`; need >= ~4 GB.
+- Next, locally if RAM allows (one job at a time, each < 30 min):
+  1. `python -m casmi.fingerprint train --epochs=12 --hidden=4096 --exclude=data/processed/rk2_structs.npy --out=data/processed/fp_model_rk2.pt`
+     (first run streams fp_train.npz into fp_peaks.npy/fp_meta.npy and keeps the data on the GPU -> little host RAM)
+  2. `python -m casmi.ranker table` repeatedly until all 32 chunks exist (resumable), then once more for the final table
+  3. `python -m casmi.ranker fit`, then `python -m casmi.validate --rebuild --fp --v2 --model=data/processed/fp_model_rk2.pt`
+- Or on Kaggle (no RAM/30-min limits): kaggle_train/ notebook does all of the above + CV in one run. Before pushing it,
+  upload the current code: copy casmi\*.py to data\kaggle\assets, `kaggle datasets version -p data\kaggle\assets -m "ranker v2 code"`,
+  then `kaggle kernels push -p kaggle_train`. Outputs land in its out/ folder (fp_model_rk2.pt, ranker_s*.txt, rk2_table, logs).
+
 Predict 2D structures (SMILES) of natural-product-like molecules from LC-MS/MS spectra.
 Deadlines: team merge / entry Dec 7 2026, final submission Dec 14 2026 (23:59 UTC).
 

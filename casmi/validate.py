@@ -84,7 +84,17 @@ if "--blend2" in sys.argv:  # grid 7: push the blend weights further
         "R gate.8 + 3 analog + 3 fp": {**R, "lib_tau": 0.8, "w_analog": 3, "w_fp": 3},
         "R + 3 an + 3 fp + .05 frag": {**R, "w_analog": 3, "w_fp": 3, "w_frag": 0.05},
     }
-if "--blend" in sys.argv:
+V3 = {**R, "w_analog": 4, "w_fp": 4}  # v3 submission weights (LB 0.323)
+CONFIGS_V2 = {  # grid 8: ranker v2 (class-1 + class-2 views, formula features, 5 seeds)
+    "v3 weights": V3,
+    "rk only": dict(w_lib=0, w_analog=0, w_rk=1),
+    "rk + 1 fp": dict(w_lib=0, w_analog=0, w_fp=1, w_rk=1),
+    "rk + gate.9 lib x10": dict(w_lib=10, lib_tau=0.9, w_analog=0, w_rk=1),
+    "rk + 2 analog + 2 fp": {**R, "w_analog": 2, "w_fp": 2},
+}
+if "--v2" in sys.argv:
+    CONFIGS_BLEND = CONFIGS_V2
+if "--blend" in sys.argv or "--v2" in sys.argv:
     CONFIGS = CONFIGS_BLEND
 elif "--route" in sys.argv:
     CONFIGS = CONFIGS_ROUTE
@@ -143,7 +153,7 @@ def main():
         print("fingerprint model:", model, flush=True)
         fp_pred = fingerprint.predict_all(model.split(","), q)  # comma-separated paths -> averaged ensemble
         tables = {v: add_fp(t, fp_pred) for v, t in tables.items()}
-    if any(f in sys.argv for f in ("--rk", "--route", "--blend")):
+    if any(f in sys.argv for f in ("--rk", "--route", "--blend", "--v2")):
         from casmi import ranker
         rk_paths = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--ranker=")), ranker.MODELS)
         print("ranker:", rk_paths, flush=True)
