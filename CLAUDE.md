@@ -10,6 +10,8 @@
 
 ## RESUME HERE (paused 2026-10-03 for a laptop restart)
 Best: v3 = LB 0.323 (backup/v3_lb0.323 + v3_lb0.323_full.zip). Goal 0.450 (GOAL_450_PROMPT.md). Roadmap step 1 = ranker v2.
+Last state (2026-10-03, stopped by the user): after the restart only ~1.8 GB RAM free (vmmem 4.1 GB back). Recommended
+running step 1 on Kaggle (kaggle_train/, ~3-4 GPU hours); waiting for the user's yes -- nothing uploaded or started.
 Paused in the middle of ranker v2 (code done, tests pass, nothing running):
 - Done: rk2_queries.parquet / rk2_structs.npy (4,000 structures, 15,701 spectra) in data/processed.
 - Blocked locally by RAM (~0.3-1 GB available: Docker vmmem 4.1 GB + Codex sandbox VM 4.1 GB, the latter needs
