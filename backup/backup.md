@@ -7,10 +7,13 @@ Score = Kaggle **public leaderboard** MRR@25 (higher is better; one molecule ~ 0
 CV = local `python -m casmi.validate` on 250 enveda-np-examples molecules (p1 library / p2 database / p3 novel);
 CV is optimistic and does not track the LB well, the LB score is the one that counts.
 
-Rules from the user. NOW (2026-10-03, after v3 = 0.323): submit to Kaggle AND push to GitHub only when a version
-scores / is projected to score **0.450+**. Earlier rule (done with v3): push after 0.300+ on the LB, and
-submit to Kaggle only when a version is expected to score **above 0.300**. Expected LB is estimated from CV
-(no-popularity configs only): v1B p2 0.524 -> 0.225, v2 p2 0.565 -> 0.250, so submit at CV p2 >= ~0.65 with p1 >= ~0.85.
+Rules from the user (current, 2026-10-03):
+- Nothing runs without the user's explicit yes (training, uploads, Kaggle runs/submissions, installs, closing apps).
+- One Kaggle submission is allowed after each roadmap step (GOAL_450_PROMPT.md) to measure it.
+- GitHub push only after a version scores **0.450+** on the public LB.
+- Docs (this file, CLAUDE.md) are updated after every step.
+History: push after 0.300+ was met by v3 (0.323) and pushed. CV -> LB calibration (no-popularity configs):
+v1B p2 0.524 -> 0.225, v2 p2 0.565 -> 0.250, v3 p2 0.657 -> 0.323 (slope ~0.75 LB per CV p2).
 
 | # | Backup folder | Date (UTC) | What it is | CV p1 / p2 / p3 | LB score | Kaggle notebook |
 |---|---|---|---|---|---|---|

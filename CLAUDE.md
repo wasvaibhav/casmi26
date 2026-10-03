@@ -1,7 +1,15 @@
 # CASMI 2026 (Kaggle: enveda-CASMI26-molecule-id-mass-spectra)
 
+## USER RULES (current, 2026-10-03) -- follow exactly
+- Do nothing without the user's explicit yes: training runs, uploads, Kaggle notebooks/submissions, installs, closing
+  their apps. Read-only checks (RAM, status, logs) are fine. Propose the next step and wait.
+- One Kaggle submission is allowed after each roadmap step (GOAL_450_PROMPT.md), to measure it.
+- GitHub push only after a version scores 0.450+ on the public LB. Local commits are fine.
+- Update the docs (this file + backup/backup.md) after every step; backup + zip every scored version.
+- Everything runs on the user's laptop; using Kaggle for training needs their yes first.
+
 ## RESUME HERE (paused 2026-10-03 for a laptop restart)
-Best: v3 = LB 0.323 (backup/v3_lb0.323 + v3_lb0.323_full.zip). Goal 0.450 (GOAL_450_PROMPT.md); submit/push only at 0.450+.
+Best: v3 = LB 0.323 (backup/v3_lb0.323 + v3_lb0.323_full.zip). Goal 0.450 (GOAL_450_PROMPT.md). Roadmap step 1 = ranker v2.
 Paused in the middle of ranker v2 (code done, tests pass, nothing running):
 - Done: rk2_queries.parquet / rk2_structs.npy (4,000 structures, 15,701 spectra) in data/processed.
 - Blocked locally by RAM (~0.3-1 GB available: Docker vmmem 4.1 GB + Codex sandbox VM 4.1 GB, the latter needs
