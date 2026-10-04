@@ -25,6 +25,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | S7 | 10-03 | Ranker v2 pipeline (4k structures, 2 views) | pending | - | code done, not run (RAM) |
 | S8 | 10-04 | Public-notebook research + licensing rules | - | - | see findings |
 | S9 | 10-04 | Repo optimisation, reference/ pull, this log | v3 re-scored identically | - | done |
+| S10 | 10-04 | Reproduce public v29 stack (0.415) on our account | not CV-able (public datasets) | pending | submitted, scoring |
 
 ---
 
@@ -143,6 +144,16 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   when the grid needs them (`--model=`, `--ranker=`). Fingerprint training indexes GPU-resident arrays directly;
   bit cache bounded (`lru_cache`). `lightgbm==4.7.0` added to requirements. CLAUDE.md slimmed; logs moved here.
 - **Check:** all 8 test files pass; v3 re-scored after the cleanup: 0.8724 / 0.6568 / 0.0283 / 0.6593 (identical).
+
+## S10 Reproduce the public v29 stack (2026-10-04) -> pending
+- **Goal:** the user asked to submit the public 0.415 notebook, as the leaderboard/medal route.
+- **Changes:** `kaggle_v29/` = unchanged copy of `wangpenghua/casmi26-v29-fusion-pop-glmh` + our private
+  kernel-metadata (`vaibhavsinghkaira/casmi26-v29-public`, T4, internet off, same 14 datasets and Docker image).
+- **Commands:** `kaggle kernels push -p kaggle_v29` (laptop; allowed by `.claude/settings.local.json`), commit run
+  ~20 min (12-molecule smoke mode), then `kaggle competitions submit -c enveda-CASMI26-molecule-id-mass-spectra
+  -k vaibhavsinghkaira/casmi26-v29-public -f submission.csv -v 1 -m "..."`; scoring rerun ~4-5 h on a T4.
+- **Licence note:** uses non-commercial datasets -> **not prize-eligible**; fine for LB rank / medals.
+- **Result:** pending.
 
 ---
 

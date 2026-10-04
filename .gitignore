@@ -9,4 +9,5 @@ kaggle.json
 .venv/
 submission.csv
 *.zip
+.claude/settings.local.json
 
