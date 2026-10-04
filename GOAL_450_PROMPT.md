@@ -11,7 +11,7 @@ Goal: raise the **public leaderboard score from 0.323 to 0.450+**. Work autonomo
 runnable check, and record every experiment, including the ones that fail.
 
 # Read first
-1. `CLAUDE.md`: competition facts, rules, intelligence on public solutions, full experiment log (grids 1-7).
+1. `CLAUDE.md`: rules, current state, commands. `IMPLEMENTATION.md`: every step, grid and result so far.
 2. `backup/backup.md`: every scored version, its CV and LB score.
 3. `casmi/`: metric, spectra, library, analog, frag, fingerprint, ranker, predict, validate.
 Restate the current pipeline and the plan in 10 lines before changing code.

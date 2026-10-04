@@ -4,5 +4,6 @@ pandas==3.0.6
 pyarrow==25.0.1
 numpy==2.4.6
 ms_entropy==1.5.2
+lightgbm==4.7.0  # learned ranker (native API, no scikit-learn needed)
 # GPU build: pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128 (Kaggle has torch preinstalled)
 torch==2.11.0

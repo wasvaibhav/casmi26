@@ -1,0 +1,161 @@
+# Implementation log
+
+Step-by-step record of everything built, measured and decided in this project, so any step can be reproduced,
+compared or undone later. **Append a new entry (template at the bottom) after every step**, and update the index.
+
+- Score = Kaggle **public LB** MRR@25 (~130 public molecules: noise about +-0.02, one molecule = 0.0025;
+  a seed change alone moved a public engine by 0.017).
+- CV = `python -m casmi.validate --grid=...` on 250 `enveda-np-examples` molecules, three views:
+  p1 library (class 1), p2 database (class 2), p3 novel (class 3), p2-noPCL = pool without PubChemLite-only structures.
+  CV over-rates popularity-type signals; calibration on the LB (no-popularity configs): p2 0.524 -> 0.225,
+  0.565 -> 0.250, 0.657 -> 0.323 (about 0.75 LB per unit of CV p2).
+- Scored versions are backed up in `backup/` (see `backup/backup.md`).
+
+## Index
+
+| Step | Date | What | CV p1 / p2 / p3 | Public LB | Verdict |
+|---|---|---|---|---|---|
+| S0 | 09-30 | Setup: repo, metric mirror, adduct math | - | - | done |
+| S1 | 09-30 | v0: identity library search + DB by popularity | 0.919 / 0.635 / 0.036 | 0.163 | library-only, weak |
+| S2 | 10-02 | Research: public notebooks, discussions, rules | - | - | led to S3 |
+| S3 | 10-02 | Analog propagation + MetFrag-lite + gated library (v1A, v1B) | 0.853 / 0.524 / 0.045 | 0.225 (v1B) | worked (+0.062) |
+| S4 | 10-02 | Spectrum->fingerprint MLP channel (v2) | 0.857 / 0.565 / 0.048 | 0.250 | worked (+0.025) |
+| S5 | 10-03 | Wider fp model (4096) + LightGBM ranker v1 (v3) | 0.872 / 0.657 / 0.028 | **0.323** | worked (+0.073), best |
+| S6 | 10-03 | Merged-spectrum fp model | fp-only p2 0.352 vs 0.496 | not submitted | failed |
+| S7 | 10-03 | Ranker v2 pipeline (4k structures, 2 views) | pending | - | code done, not run (RAM) |
+| S8 | 10-04 | Public-notebook research + licensing rules | - | - | see findings |
+| S9 | 10-04 | Repo optimisation, reference/ pull, this log | v3 re-scored identically | - | done |
+
+---
+
+## S0 Setup (2026-09-30)
+- **Goal:** project skeleton and an exact local copy of the metric.
+- **Changes:** `casmi/metric.py` (MRR@25 on tautomer-canonical InChIKey14, RDKit 2026.03.3), `casmi/spectra.py`
+  (shifts for the 10 test adducts derived from RDKit exact masses), `tests/`, `requirements.txt`, private GitHub repo.
+- **Checks:** metric reproduces the official examples (glucose stereo, tautomers, rejection rules); adduct error on
+  20k train spectra median 0-2 ppm (shipped `precursor_error_ppm` has the opposite sign).
+- **Lessons:** train.parquet has **no spectrum_id** column (docs say it does).
+
+## S1 v0 baseline (2026-09-30) -> LB 0.163
+- **Changes:** `library.py` (Flash-entropy identity search, one index per ion mode, `read_near` streams only spectra
+  within 0.01 Da of a query precursor), `candidates.py` (train + COCONUT + PubChemLite = 1.08M structures,
+  100-1,300 Da, mass lookup), `predict.py` (strong library hits, then DB candidates by popularity).
+- **Kaggle:** private dataset `casmi26-assets`, notebook `kaggle/casmi26-submit` (offline, finds inputs by glob,
+  RDKit wheel from `metric/rdkit-2026-3-3-wheel`). Runtime 4 min.
+- **Result:** CV 0.919 / 0.635 / 0.036, **LB 0.163** (rank 1341/1918). **Backup:** `backup/v0_lb0.163`.
+- **Lesson:** library-only engines score ~0.15 on the LB -> class 1 is only ~16% of the hidden test; the CV (common
+  natural products) flatters popularity.
+
+## S2 Research (2026-10-02)
+- Public SOTA ~0.41 = shared stack (FPNet + 711k pool + LightGBM ranker + PubChem tier + ICEBERG/GLACIER + popularity
+  + two-engine reciprocal-rank fusion). Analog propagation (prvsiyan): class-2 sim MRR 0.52 vs 0.16 by mass error.
+- Discussion 743254: ~98% of database-route errors are same-formula isomers; tuned MetFrag-lite settings
+  (1-2 bond cleavages, 2-bond x0.6, linear intensity, 0.005 Da, H shifts -2..+3).
+
+## S3 Analog propagation + gated library (2026-10-02) -> LB 0.225
+- **Changes:** `analog.py` (score(c) = max_a sim(a)^3 * Tanimoto(c, a); hybrid shift-tolerant entropy similarity to
+  one rep spectrum per (structure, ion mode), timsTOF preferred, +-200 Da, 200 analogs), `frag.py` (MetFrag-lite),
+  `predict.py` rebuilt as a feature table + weighted ranker, cached CV harness.
+- **Grid 1** (p1 / p2 / p3 / p2-noPCL):
+
+| config | p1 | p2 | p3 | p2 noPCL |
+|---|---|---|---|---|
+| lib only | 0.932 | 0.122 | 0.052 | 0.123 |
+| pop only | 0.742 | 0.742 | 0.013 | 0.755 |
+| analog only | 0.789 | 0.532 | 0.045 | 0.547 |
+| frag only | 0.300 | 0.301 | 0.019 | 0.346 |
+| lib + analog (ungated) | 0.925 | 0.309 | 0.054 | 0.312 |
+| lib + analog + 0.05 frag + 0.05 pop | 0.946 | 0.597 | 0.052 | 0.598 |
+
+- **Grid 2** (identity channel gated at lib_tau):
+
+| config | p1 | p2 | p3 | p2 noPCL |
+|---|---|---|---|---|
+| gate 0.6 + analog | 0.882 | 0.504 | 0.050 | 0.516 |
+| **gate 0.75 + analog (v1B)** | 0.853 | 0.524 | 0.045 | 0.538 |
+| gate 0.9 + analog | 0.807 | 0.530 | 0.045 | 0.545 |
+| gate 0.75 + 0.1 frag (failed) | 0.810 | 0.475 | 0.038 | 0.501 |
+| gate 0.75 + 0.05 frag + 0.05 pop (v1A) | 0.928 | 0.795 | 0.036 | 0.794 |
+
+- **Submissions:** v1A (with frag + pop) **0.221**, v1B (without) **0.225** -> popularity's +0.27 CV gain was worth
+  nothing on the LB. **Backups:** `backup/v1A_lb0.221`, `backup/v1B_lb0.225`. Runtime 12-14 min on Kaggle CPU.
+- **Lessons:** ungated library hits of *other* structures destroy class 2; never tune popularity on this CV;
+  PubChemLite-only structures never helped (dropped from the pool, `DROP_PCL_ONLY`).
+
+## S4 Spectrum -> fingerprint MLP (2026-10-02) -> LB 0.250
+- **Changes:** `fingerprint.py` (top-64 peaks -> 1 Da fragment bins <1000 + neutral-loss bins <500 + adduct/CE/
+  precursor -> 3-layer MLP -> 2048-bit Morgan r2; candidates scored by continuous Tanimoto), `add_fp` in predict.
+- **Commands:** `python -m casmi.fingerprint prep` (2,175,693 spectra / 269,846 structures, 1.26 GB npz),
+  `python -m casmi.fingerprint train [--all]` (8 epochs, 4 min on RTX 4050).
+- **Grid 3:** fp only p2 0.412; B + 1 fp + 0.02 frag = **v2**: 0.857 / 0.565 / 0.048 / 0.582.
+- **Model variants:** 16 epochs fp-only p2 0.477; **4096 wide, 12 epochs** 0.515 (best).
+- **Result:** **LB 0.250**, Kaggle 13 min. **Backup:** `backup/v2_lb0.250` (with `fp_model.pt`).
+
+## S5 Learned ranker v1 + 4096-wide fp model (2026-10-03) -> LB 0.323 (best)
+- **Changes:** `ranker.py` v1 (LightGBM lambdarank on 1,000 simulated class-2 molecules; their own spectra removed
+  from library/analog hits; fp model `fp_model_rk.pt` trained without them).
+- **Pitfalls found:** popularity is inflated in the simulation; `lib`/`max_lib` teach "library match = decoy"
+  (truth spectra removed) -> ranker with lib scored p1 0.20. Fix: drop them, add a strong gated library term outside
+  the ranker. A per-molecule router on max lib failed (p1 0.75 at best).
+- **Held-out sim MRR:** linear 0.480 | all features 0.717 | no pop 0.639 | no pop, no lib 0.594.
+- **CV (grid `v3`):**
+
+| config | p1 | p2 | p3 | p2 noPCL |
+|---|---|---|---|---|
+| v2 linear (4096 fp) | 0.851 | 0.595 | 0.048 | 0.606 |
+| rk only | 0.767 | 0.662 | 0.022 | 0.655 |
+| R = rk + 10 x lib gated 0.75 | 0.856 | 0.641 | 0.026 | 0.633 |
+| **v3 = R + 4 analog + 4 fp** | **0.872** | **0.657** | 0.028 | 0.659 |
+
+- **Weights:** `w_lib=10, lib_tau=0.75, w_analog=4, w_fp=4, w_rk=1, w_frag=0, mu=0`, `DROP_PCL_ONLY=True`.
+- **Result:** projected 0.30-0.31, **actual LB 0.323**, rank 1137/2228 (median 0.327). Kaggle 15 min.
+  Pushed to GitHub (0.300 rule). **Backup:** `backup/v3_lb0.323` + `backup/v3_lb0.323_full.zip`.
+
+## S6 Merged-spectrum fingerprint model (2026-10-03) -> failed
+- **Idea:** public notebook's largest gain (+0.019): one prediction from all of a molecule's spectra merged.
+- **Result:** fp-only p2 **0.352** vs per-spectrum 0.496; averaging both 0.482 (worse). Fewer distinct samples
+  (268k structures vs 2.1M spectra). Not used; code removed in S9 (git history, commit 8dbb505).
+
+## S7 Ranker v2 (2026-10-03) -> code done, not yet run
+- **Why:** ranker v1 tuning gave 0.606-0.627 for any setting (data-limited); 5-seed average +0.01.
+- **Design:** 4,000 structures (3,000 COCONUT + 1,000 other), up to 5 spectra each (15,701). The query's own source
+  library is removed for its structure; one search gives two views: `c1_` class 1 (other libraries' spectra stay),
+  `c2_` class 2 (structure removed). New features: |ppm|, n_spec, formula-group size and ranks within the formula
+  group. 5 seeds. Pool = submission pool. Resumable chunks (`--part=i/n` for parallel workers).
+- **Status:** `rk2_queries.parquet` built. Blocked locally by RAM (Docker + Codex VMs ~8 GB); the
+  `kaggle_train/` notebook runs the whole step on Kaggle (needs the user's yes).
+- **Next commands:** see CLAUDE.md "RESUME HERE".
+
+## S8 Public-notebook research and licensing (2026-10-04)
+- Best public notebooks: v29 fusion (wangpenghua) **0.415**, gengsr 0.413, "V44 Top1" (base 0.411; its 0.420-0.425
+  is only "expected"). Pulled to `reference/v29_lb0.415/` (see its README).
+- **Host rulings:** non-commercial inputs make a solution **ineligible to win** (welcome post 741359); NIST and
+  anything trained on it banned (744470); MassSpecGym and GLACIER allowed (744338); open models trained on
+  train.parquet allowed (742265); P100 retired, T4 only.
+- **Licenses:** Ahmed's engine datasets "other (non-commercial)"; prvsiyan fp models/ranker features and megayak
+  ranker rows CC0; COCONUT candidates CC-BY; ChEBI/LIPID MAPS mirror CC-BY-NC-SA; DreaMS MIT.
+- **Assessment:** v29 stack = leaderboard/medal route (~0.42-0.45 ceiling), not prize-eligible; our own pipeline +
+  CC0/MIT public parts = prize route (~0.38-0.42). 0.66 is not reachable (class 3 caps everyone; top is 0.471).
+
+## S9 Repo optimisation (2026-10-04)
+- **Removed:** failed router (`route_tau`), merged fp model code, 8 CV grids and 11 overlapping flags.
+- **Now:** `validate.py` has one `GRIDS` table and `--grid=linear|fp|v3|v2rk`; the fp model / ranker load only
+  when the grid needs them (`--model=`, `--ranker=`). Fingerprint training indexes GPU-resident arrays directly;
+  bit cache bounded (`lru_cache`). `lightgbm==4.7.0` added to requirements. CLAUDE.md slimmed; logs moved here.
+- **Check:** all 8 test files pass; v3 re-scored after the cleanup: 0.8724 / 0.6568 / 0.0283 / 0.6593 (identical).
+
+---
+
+## Template for the next entry
+```
+## S<n> <title> (<date>) -> <LB score or status>
+- **Goal:**
+- **Changes:** files and what changed
+- **Commands:** exact commands, where they ran (laptop / Kaggle) and runtime
+- **Settings:** weights / hyperparameters / model files
+- **CV:** p1 / p2 / p3 / p2-noPCL (grid name)
+- **Result:** public LB, rank, Kaggle runtime; projected vs actual
+- **Verdict:** worked / failed / neutral, and why
+- **Backup:** backup/<folder> (+ zip), backup.md row
+- **Lessons / next:**
+```

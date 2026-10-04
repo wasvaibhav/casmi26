@@ -95,18 +95,13 @@ def _z(x: pd.Series, by: pd.Series) -> pd.Series:
     return ((x - g.transform("mean")) / (g.transform("std").fillna(0) + 1e-9)).fillna(0)
 
 
-def score(t: pd.DataFrame, w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0, lib_tau=0.0, w_fp=0.0, w_rk=0.0,
-          route_tau=None) -> np.ndarray:
+def score(t: pd.DataFrame, w_lib=1.0, w_analog=1.0, w_frag=0.0, mu=0.0, lib_tau=0.0, w_fp=0.0, w_rk=0.0) -> np.ndarray:
     pop = np.log1p(t.pubmed.astype(float)) + np.log1p(t.patents.astype(float))
     lib = t.lib.where(t.lib >= lib_tau, 0.0)  # weak identity hits are usually other structures' spectra
     s = w_lib * lib + w_analog * t.analog + w_frag * _z(t.frag.astype(float), t.molecule_id) + mu * _z(pop, t.molecule_id)
     if w_fp:
         s = s + w_fp * t.fpsim
-    if route_tau is not None:  # router: library knows the compound -> linear score, otherwise the learned ranker
-        # (the ranker only saw class-2 simulations, where a near-identical library match was never the answer)
-        known = t.lib.groupby(t.molecule_id).transform("max") >= route_tau
-        s = s.where(known, w_rk * t.rk)
-    elif w_rk:  # learned ranker score (casmi.ranker.add_rk)
+    if w_rk:  # learned ranker score (casmi.ranker.add_rk)
         s = s + w_rk * t.rk
     return (s + 1e-6 * pop).to_numpy()  # pop breaks exact ties
 
