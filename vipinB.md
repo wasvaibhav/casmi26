@@ -7,7 +7,7 @@
 | Compute | 2 GPUs: Kaggle "GPU T4 x2" accelerator (Vipin's own 30 GPU h/week) |
 | Runs | **Option B**: rebuild the v29 architecture with prize-eligible parts -> `OptionBplan.md` |
 | Prize-eligible? | **Yes**, if every step passes the license check in OptionBplan.md |
-| Notebooks | `kaggle_train/` (ranker v2 training + CV), `kaggle/` (submission) - re-pointed to Vipin's account |
+| Notebooks | `kaggle_train/` -> `busypersonn/casmi26-train` (B1: ranker v2 training + CV; current code embedded by `kaggle_train/embed_code.py`), `kaggle/` (submission) |
 
 ## Before Vipin's account is used (checklist)
 1. **Team merge done** (confirmed 2026-10-05): Vipin and Vaibhav are on the same Kaggle team for this competition.

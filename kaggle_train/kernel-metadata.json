@@ -1,5 +1,5 @@
 {
-  "id": "vaibhavsinghkaira/casmi26-train",
+  "id": "busypersonn/casmi26-train",
   "title": "casmi26-train",
   "code_file": "casmi26-train.ipynb",
   "language": "python",
@@ -7,6 +7,7 @@
   "is_private": true,
   "enable_gpu": true,
   "enable_internet": false,
+  "machine_shape": "NvidiaTeslaT4",
   "competition_sources": [
     "enveda-CASMI26-molecule-id-mass-spectra"
   ],
