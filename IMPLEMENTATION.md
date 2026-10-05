@@ -25,7 +25,8 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | S7 | 10-03 | Ranker v2 pipeline (4k structures, 2 views) | pending | - | code done, not run (RAM) |
 | S8 | 10-04 | Public-notebook research + licensing rules | - | - | see findings |
 | S9 | 10-04 | Repo optimisation, reference/ pull, this log | v3 re-scored identically | - | done |
-| S10 | 10-04 | Reproduce public v29 stack (0.415) on our account | not CV-able (public datasets) | pending | submitted, scoring |
+| S10 | 10-04 | Reproduce public v29 stack (0.415) on our account | not CV-able (public datasets) | 0.411 | worked, not prize-eligible |
+| S11 | 10-05 | Team split: Option A (Vaibhav) / Option B (Vipin) plans | - | - | docs done |
 
 ---
 
@@ -145,7 +146,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   bit cache bounded (`lru_cache`). `lightgbm==4.7.0` added to requirements. CLAUDE.md slimmed; logs moved here.
 - **Check:** all 8 test files pass; v3 re-scored after the cleanup: 0.8724 / 0.6568 / 0.0283 / 0.6593 (identical).
 
-## S10 Reproduce the public v29 stack (2026-10-04) -> pending
+## S10 Reproduce the public v29 stack (2026-10-04) -> LB 0.411
 - **Goal:** the user asked to submit the public 0.415 notebook, as the leaderboard/medal route.
 - **Changes:** `kaggle_v29/` = unchanged copy of `wangpenghua/casmi26-v29-fusion-pop-glmh` + our private
   kernel-metadata (`vaibhavsinghkaira/casmi26-v29-public`, T4, internet off, same 14 datasets and Docker image).
@@ -153,7 +154,18 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   ~20 min (12-molecule smoke mode), then `kaggle competitions submit -c enveda-CASMI26-molecule-id-mass-spectra
   -k vaibhavsinghkaira/casmi26-v29-public -f submission.csv -v 1 -m "..."`; scoring rerun ~4-5 h on a T4.
 - **Licence note:** uses non-commercial datasets -> **not prize-eligible**; fine for LB rank / medals.
-- **Result:** pending.
+- **Result:** submitted 2026-10-04 (kernel version 1) -> **public LB 0.411**. The 0.004 gap to 0.415: the public copy
+  uses public popularity arrays (the author used private ones), GLACIER/ICEBERG run under time budgets, plus LB noise.
+- **Verdict:** worked as the leaderboard route; not our code and not prize-eligible. Best prize-safe score stays 0.323.
+- **Backup:** notebook is in `kaggle_v29/` (kernel output download failed; not needed). backup.md row 6.
+
+## S11 Team split into Option A / Option B (2026-10-05) -> docs
+- **Goal:** run two tracks in parallel on two Kaggle accounts in one team.
+- **Docs:** `OptionAplan.md` + `vaibhavA.md` (Vaibhav, 1 GPU: improve v29 for rank/medals, not prize-eligible);
+  `OptionBplan.md` + `vipinB.md` (Vipin, T4 x2: rebuild the v29 architecture from clean parts, prize-eligible).
+- **Rules:** team shares 5 submissions/day (default A 2, B 3); at least one final pick from Option B; team merge
+  before Dec 7; Vipin's token only in `C:\Users\acer\.kaggle_team\` via `KAGGLE_CONFIG_DIR`.
+- **Next:** A2 (v3 as a third engine in v29) and B1 (ranker v2 on Kaggle), each on the owner's yes.
 
 ---
 
