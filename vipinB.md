@@ -3,22 +3,23 @@
 | | |
 |---|---|
 | Person | Vipin (teammate) |
-| Kaggle account | `<vipin-kaggle-username>` (fill in) |
+| Kaggle account | `busypersonn` |
 | Compute | 2 GPUs: Kaggle "GPU T4 x2" accelerator (Vipin's own 30 GPU h/week) |
 | Runs | **Option B**: rebuild the v29 architecture with prize-eligible parts -> `OptionBplan.md` |
 | Prize-eligible? | **Yes**, if every step passes the license check in OptionBplan.md |
 | Notebooks | `kaggle_train/` (ranker v2 training + CV), `kaggle/` (submission) - re-pointed to Vipin's account |
 
 ## Before Vipin's account is used (checklist)
-1. **Team merge done**: Vipin and Vaibhav are on the same Kaggle team for this competition (deadline Dec 7 2026).
-   Without it, sharing our private code/datasets with Vipin breaks the rules.
+1. **Team merge done** (confirmed 2026-10-05): Vipin and Vaibhav are on the same Kaggle team for this competition.
+   Without it, sharing our private code/datasets with Vipin would break the rules.
 2. Vipin has accepted the competition rules on Kaggle.
 3. Vipin's API token: Vipin creates it (Kaggle -> Settings -> API -> Create New Token) and the file is placed at
    `C:\Users\acer\.kaggle_team\kaggle.json` on this laptop. **Never pasted in chat.** Commands for his account then
    run with `KAGGLE_CONFIG_DIR=C:\Users\acer\.kaggle_team`; Vaibhav's own login stays untouched.
 4. Our private dataset `casmi26-assets` is shared with Vipin's account (Kaggle dataset settings -> collaborators), or
    a copy is uploaded under his account.
-5. In each notebook's `kernel-metadata.json`: `id` = `<vipin-kaggle-username>/<notebook>`, GPU on, accelerator T4 x2.
+5. In each notebook's `kernel-metadata.json`: `id` = `busypersonn/<notebook>`, GPU on, accelerator T4 x2.
+6. Vipin's Kaggle account is phone-verified (Kaggle requires it for GPU).
 
 ## Workflow per step
 1. Propose the OptionBplan.md step -> owner says yes.
