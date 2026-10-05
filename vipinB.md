@@ -13,9 +13,11 @@
 1. **Team merge done** (confirmed 2026-10-05): Vipin and Vaibhav are on the same Kaggle team for this competition.
    Without it, sharing our private code/datasets with Vipin would break the rules.
 2. Vipin has accepted the competition rules on Kaggle.
-3. Vipin's API token: Vipin creates it (Kaggle -> Settings -> API -> Create New Token) and the file is placed at
-   `C:\Users\acer\.kaggle_team\kaggle.json` on this laptop. **Never pasted in chat.** Commands for his account then
-   run with `KAGGLE_CONFIG_DIR=C:\Users\acer\.kaggle_team`; Vaibhav's own login stays untouched.
+3. Vipin's API token (done, verified 2026-10-05): file `C:\Users\acer\.kaggle_teammate\access_token`. **Never pasted
+   in chat, never printed.** Commands for Vipin's account run with the env var pointing at the file path:
+   `KAGGLE_API_TOKEN="C:\Users\acer\.kaggle_teammate\access_token" kaggle ...`. (`KAGGLE_CONFIG_DIR` does NOT work:
+   Kaggle CLI 2.2.4 reads `access_token` only from `~/.kaggle/`, and silently falls back to Vaibhav's login.)
+   Check: `kaggle kernels list --mine` must show `busypersonn/...` kernels.
 4. Our private dataset `casmi26-assets` is shared with Vipin's account (Kaggle dataset settings -> collaborators), or
    a copy is uploaded under his account.
 5. In each notebook's `kernel-metadata.json`: `id` = `busypersonn/<notebook>`, GPU on, accelerator T4 x2.

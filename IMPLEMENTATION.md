@@ -164,7 +164,9 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 - **Docs:** `OptionAplan.md` + `vaibhavA.md` (Vaibhav, 1 GPU: improve v29 for rank/medals, not prize-eligible);
   `OptionBplan.md` + `vipinB.md` (Vipin, T4 x2: rebuild the v29 architecture from clean parts, prize-eligible).
 - **Rules:** team shares 5 submissions/day (default A 2, B 3); at least one final pick from Option B; team merge
-  before Dec 7; Vipin's token only in `C:\Users\acer\.kaggle_team\` via `KAGGLE_CONFIG_DIR`.
+  done (2026-10-05, both accounts see the same team submissions); Vipin's account `busypersonn` is used via
+  `KAGGLE_API_TOKEN="C:\Users\acer\.kaggle_teammate\access_token"` (`KAGGLE_CONFIG_DIR` silently falls back to
+  Vaibhav's login with Kaggle CLI 2.2.4).
 - **Next:** A2 (v3 as a third engine in v29) and B1 (ranker v2 on Kaggle), each on the owner's yes.
 
 ---
