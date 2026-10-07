@@ -1,6 +1,6 @@
 {
-  "id": "vaibhavsinghkaira/casmi26-v29-public",
-  "title": "casmi26-v29-public",
+  "id": "busypersonn/casmi26-v29-a2",
+  "title": "casmi26-v29-a2",
   "code_file": "casmi26-v29-fusion-pop-glmh.ipynb",
   "language": "python",
   "kernel_type": "notebook",
@@ -22,7 +22,8 @@
     "ahmedberatozer/casmi26-v4b-models",
     "prvsiyan/chebi-lipidmaps-casmi26",
     "prvsiyan/coconut-casmi26-candidates",
-    "metric/rdkit-2026-3-3-wheel"
+    "metric/rdkit-2026-3-3-wheel",
+    "busypersonn/casmi26-assets"
   ],
   "kernel_sources": [],
   "competition_sources": [
