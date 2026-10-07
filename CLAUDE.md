@@ -3,6 +3,7 @@
 Predict 2D structures (SMILES) of natural-product-like molecules from LC-MS/MS spectra.
 Deadlines: team merge / entry Dec 7 2026, final submission Dec 14 2026 (23:59 UTC).
 **Full history of every step, grid and result: IMPLEMENTATION.md. Scored backups: backup/backup.md.**
+**Code rules learned from mistakes (read before writing a notebook cell): codeimple.md.**
 
 ## USER RULES (current) -- follow exactly
 - Do nothing without the user's explicit yes: training runs, uploads, Kaggle notebooks/submissions, installs, closing

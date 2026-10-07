@@ -29,6 +29,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | S11 | 10-05 | Team split: Option A (Vaibhav) / Option B (Vipin) plans | - | - | docs done |
 | B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | rk+1fp: 0.541 / 0.712 / 0.028 | not submitted | p2 +0.05, p1 broken; fix config |
 | A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | 0.403 | failed (-0.008), dropped |
+| A0 | 10-07 | Public V18 Sovereign Zenith (0.425) unchanged, on vaibhavsinghkaira | not CV-able | pending | submitted, scoring |
 
 ---
 
@@ -212,6 +213,19 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 - **Result:** public LB **0.403** (v29 alone 0.411): -0.008, inside noise but negative. **Verdict:** failed; a weak
   third engine (0.323) adds wrong candidates. Do not pick it as a final. Leaderboard at that time: 1st 0.481,
   2nd 0.466, 3rd 0.452, 10th 0.441; public notebooks now claim 0.417-0.425.
+
+## A0 Best public notebook V18 on our account (2026-10-07) -> pending
+- **Goal:** new Option A base = best public notebook (`bobthebot369/enveda-casmi-2026-v18-sovereign-zenith`, 0.425).
+  Diff vs v29 in `reference/PUBLIC_NOTEBOOKS.md`; rules learned in `codeimple.md`.
+- **How:** the user edited `reference/pub_enveda-casmi-2026-v18-sovereign-zenith/kernel-metadata.json` (id
+  `vaibhavsinghkaira/casmi26-v18`, private) and pushed it from the laptop (Claude's own push of third-party code was
+  blocked by the permission check). Code unchanged; 16 datasets; V18's newer Docker image (Python 3.13).
+- **Commit-run log:** ICEBERG 11/12 molecules scored, GLACIER 11/11, final re-rank reordered 11, promotion 0 (all 12
+  smoke molecules are library hits, so the PubChem merge left them untouched), DreaMS bypassed (`Path` not defined,
+  as found in the diff), 400 molecules written, 1,059 s. "CLAW STAGE HEALTH | ICE NOT RUN" is printed although both
+  ran: the health variable is only set on failure (codeimple rule 2).
+- **Submitted:** 2026-10-07 20:18 IST (ref 56913958, kernel v1). Expected ~0.42-0.425. **Not prize-eligible.**
+- **Result:** pending.
 
 ---
 

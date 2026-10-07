@@ -1,38 +1,30 @@
-# Option A plan: climb the leaderboard on the public v29 stack
+# Option A plan: climb the leaderboard on the best public notebook
 
-**Owner:** Vaibhav (see `vaibhavA.md`). **Compute:** 1 GPU (Kaggle T4, account `vaibhavsinghkaira`).
-**Goal:** best possible public/private LB rank and medals. **Not prize-eligible**: v29 depends on non-commercial
-datasets (see `reference/v29_lb0.415/README.md`). Never make an Option A version the team's prize-relevant final pick
-without the team agreeing on it.
+**Base:** V18 Sovereign Zenith, public LB **0.425** (`reference/pub_enveda-casmi-2026-v18-sovereign-zenith/`; diff
+against v29 in `reference/PUBLIC_NOTEBOOKS.md`). **Not prize-eligible** (non-commercial datasets): this line is for
+leaderboard rank and medals. Rules for every change: `codeimple.md`.
 
-## Starting point
-- `kaggle_v29/` = private copy of wangpenghua's v29 fusion notebook. **Scored 0.411** on 2026-10-04 (S10 in
-  IMPLEMENTATION.md). The public original claims 0.415 (it used private popularity arrays; ours uses the public ones).
-- Runtime: ~20 min commit run (12-molecule smoke mode), ~4-5 h scoring rerun on a T4 (~5 GPU hours per test).
-- Budget: 30 GPU h/week -> about 5 scored experiments per week.
+History: v29 copy 0.411 (S10), v29 + our v3 as third engine 0.403 (A2, dropped). Leaderboard 2026-10-07: 1st 0.481,
+3rd 0.452, 10th 0.441.
 
-## Rules for every step
-1. One change at a time; one submission per step (team limit is 5/day for both accounts together).
-2. Differences below ~0.02 are noise on the public LB (~130 molecules). Do not chase thousandths.
-3. Record each step in `IMPLEMENTATION.md` (entry `A<n>`), back up the notebook in `backup/` with its score.
-4. Nothing runs without Vaibhav's explicit yes.
+## Experiment queue (one change per submission, keep the best)
+Evidence column: **measured** = someone scored it on the LB; **hypothesis** = reasoned, not yet measured.
 
-## Steps
-
-| Step | Change | Why | Expected | Cost |
+| Step | Change on top of V18 | Evidence | Expected | Cost |
 |---|---|---|---|---|
-| A1 | Reproduce v29 (done) | baseline on our account | 0.411 (done) | 5 GPU h |
-| A2 | Add our v3 engine (0.323, different method) as a **third engine** in v29's reciprocal-rank fusion: score = 1/(3+r1) + 0.6/(3+r2) + w3/(3+r3), w3 in {0.3, 0.5} | independent errors fuse well; public fusion of two engines gave +0.014 | +0.00 to +0.01 | 1 day + 5 GPU h |
-| A3 | GLACIER/ICEBERG budget: more time and more adducts covered (currently [M+H]+/[M+Na]+ only) | isomer separation is the main loss (~98% of DB errors) | +0.00 to +0.01 | 5 GPU h |
-| A4 | Replace engine 2's ranker with our ranker v2 (from Option B step B1) once it exists | better class-2 ordering | +0.00 to +0.02 | 1 day + 5 GPU h |
-| A5 | Seed-average the LightGBM rankers inside both engines | public evidence: a single seed draw moves ~0.017 | stability, +0.00 to +0.01 | 5 GPU h |
+| A0 | Run V18 unchanged on our account | measured 0.425 | ~0.42-0.425 | 30 min GPU + 1 submission |
+| A1 | Own popularity arrays from PubChem (public domain: substances per compound, PubMed papers), same file format as `dmitriigluzdov/casmi26-pubchem-popularity-prior` | v29 with its author's own arrays 0.415, with the public ones 0.411 (inside noise) | +0.000 to +0.005 | 1-2 days data prep; also used by Option B |
+| A2 | Promotion thresholds: looser (S > 5.5 or margin > 200) and tighter (S > 6.5 or margin > 300) | promotion itself measured >= +0.024; its thresholds never tuned | +0.000 to +0.008 | 2 submissions |
+| A3 | PubChem proposals that are not promoted: place them by their score against the base list instead of fixed slots 2/4/6... | same principle as the promotion (codeimple rule 16); not measured in V18 | +0.000 to +0.010 | 1 day + 1 submission |
+| A4 | Our own isomer model (trained on train.parquet only) next to GLACIER in the final same-formula re-rank | hypothesis: most errors are isomers; ICEBERG gave +0.013 in v29's history | +0.01 to +0.03 if it works | 1-2 weeks + ~10 GPU h |
 
-**Realistic ceiling:** ~0.42-0.45 (top-10 cut is ~0.423, rank 1 is 0.471). Chance of rank 1: ~5-10%.
+**Honest ceiling:** A0-A3 bring ~0.43. Top 10 (~0.44) and above need A4 to work clearly; top 1 (0.481 today, higher
+later) needs +0.06 over V18, which no public experiment has shown. A4 is shared with Option B (B5).
 
-## How to run a step (Vaibhav's laptop, Kaggle CLI allowed by `.claude/settings.local.json`)
-```
-kaggle kernels push -p kaggle_v29
-kaggle kernels status vaibhavsinghkaira/casmi26-v29-public
-kaggle competitions submit -c enveda-CASMI26-molecule-id-mass-spectra -k vaibhavsinghkaira/casmi26-v29-public -f submission.csv -v <version> -m "A<n>: <change>"
-kaggle competitions submissions -c enveda-CASMI26-molecule-id-mass-spectra
-```
+## How a step runs
+1. Edit a copy of the V18 notebook (one change), keep `codeimple.md` section 1 (health lines, counts).
+2. Push, wait for the commit run (~30 min), download only the log, check section 2 of `codeimple.md`.
+3. Submit with the expected score in the message; record A<n> in `IMPLEMENTATION.md`, backup row in `backup.md`.
+4. Nothing runs without the owner's yes. Pushing V18-based code from this laptop was blocked by the permission
+   check on 2026-10-07: either the user runs Copy & Edit on Kaggle and pastes the changed cell, or adds a permission
+   rule that allows the push.
