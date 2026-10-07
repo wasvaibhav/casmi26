@@ -28,6 +28,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | S10 | 10-04 | Reproduce public v29 stack (0.415) on our account | not CV-able (public datasets) | 0.411 | worked, not prize-eligible |
 | S11 | 10-05 | Team split: Option A (Vaibhav) / Option B (Vipin) plans | - | - | docs done |
 | B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | running | - | pushed v1 |
+| A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | pending | pushed v1 |
 
 ---
 
@@ -181,6 +182,16 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   `ranker_s0-4.txt`, `table_part*.log`; CV lines for ranker v2 vs the v3 ranker are in the log.
 - **Quota at push:** Vipin 27.3 h GPU left, Vaibhav 4.8 h (refresh 2026-10-10).
 - **Result:** pending.
+
+## A2 v3 as a third engine in the v29 fusion (2026-10-07) -> pending
+- **Goal:** v3 (0.323) makes different mistakes from v29's two engines; add it to the reciprocal-rank fusion.
+- **Changes:** `kaggle_v29/` notebook: new cell after the smoke switch runs v3 (`casmi.predict` from
+  `busypersonn/casmi26-assets`: v3-era code, `fp_model.pt`, `ranker.txt`, `candidates.parquet`) in its own process
+  (both packages are named `casmi`), timeout 90 min; any failure leaves the list empty and v29 runs unchanged.
+  Fusion: score = 1/(3+r_v29) + 0.6/(3+r_engine2) + **0.3/(3+r_v3)**, then the same ICEBERG/GLACIER re-rank.
+- **Account:** Vipin's GPU on the user's request (Vaibhav had 4.8 h left): kernel `busypersonn/casmi26-v29-a2`
+  (T4, internet off, v29's pinned Docker image). The assets dataset got version 2 (+ v3 code + `fp_model.pt`).
+- **Not prize-eligible** (v29 datasets). **Result:** pending.
 
 ---
 

@@ -7,7 +7,7 @@
 | Compute | 1 GPU: Kaggle T4 (30 GPU h/week); laptop RTX 4050 for light local work |
 | Runs | **Option A**: leaderboard climb on the public v29 stack -> `OptionAplan.md` |
 | Prize-eligible? | **No** (v29 uses non-commercial datasets); for rank and medals |
-| Notebook | `kaggle_v29/` -> `vaibhavsinghkaira/casmi26-v29-public` (private, T4, internet off) |
+| Notebook | `kaggle_v29/` -> v1 on `vaibhavsinghkaira/casmi26-v29-public` (0.411); from A2 on `busypersonn/casmi26-v29-a2` (Vipin's GPU, user's call 2026-10-07: Vaibhav had 4.8 h left) |
 | Best so far | v29 reproduction **0.411** (2026-10-04); our own v3 **0.323** |
 
 ## Setup (already done on this laptop)
