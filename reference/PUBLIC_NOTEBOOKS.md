@@ -28,9 +28,19 @@ identical. Changed:
    ranker order kept"). V18 installs a cp313 build of the same rdkit (`eveliaveldrine/rdkit-wheels`) and logs stage
    health. Our `kaggle_v29/` pins v29's Docker image (Python 3.12), so ICEBERG ran fine for us (A2 log: "ICE
    reordered 11").
-4. **DreaMS tail fill (cell 10).** Molecules with fewer than 25 candidates get extra structures from hengck23's
-   DreaMS natural-product list (same mass +-10 ppm). Ranks above 10 are worth < 0.1 each: tiny effect.
-5. **Cell 4:** 4 lines so the PubChem worker also returns `S` and `top_pop` for rule 1.
+4. **DreaMS tail fill (cell 10) - dead code.** Meant to pad lists shorter than 25 from hengck23's DreaMS list, but
+   the block uses `Path(...)` and no cell imports `pathlib`, so it raises NameError, is caught by its `except`, and
+   prints "DreaMS tail injection pass bypassed". It never changed a submission; the 0.425 was scored without it.
+   (The "fused submission written" print also moved inside that `except`.)
+5. **Cell 4:** the PubChem worker also returns `S` (score of its top proposal) and `top_pop` (its popularity) for
+   rule 1; nothing else in the channel changed.
+6. **Metadata:** + `eveliaveldrine/rdkit-wheels`, + `hengck23/hengck23-dreams-enveda-casmi26`; Docker image is a
+   newer one (Python 3.13) instead of v29's pinned image (Python 3.12, also what our 0.411 run used).
+
+Same as v29, despite V18's headline list: the library lock (`lib_max >= 0.9` keeps the list untouched) and the
+fusion weights (`ALPHA 0.6, KRR 3.0`) are v29's own; engine 1, engine 2, the PubChem channel's search, popularity
+priors, GLACIER weights and the smoke switch are unchanged. Our 0.411 run is v29's exact code; the 0.411 vs 0.415 gap
+is v29's private popularity arrays plus LB noise.
 
 New inputs: `hengck23/hengck23-dreams-enveda-casmi26` (MIT), `eveliaveldrine/rdkit-wheels`. Still uses Ahmed's
 non-commercial datasets, so **not prize-eligible**, like v29. Code checked: reads only competition files and attached
