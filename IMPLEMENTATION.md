@@ -27,6 +27,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | S9 | 10-04 | Repo optimisation, reference/ pull, this log | v3 re-scored identically | - | done |
 | S10 | 10-04 | Reproduce public v29 stack (0.415) on our account | not CV-able (public datasets) | 0.411 | worked, not prize-eligible |
 | S11 | 10-05 | Team split: Option A (Vaibhav) / Option B (Vipin) plans | - | - | docs done |
+| B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | running | - | pushed v1 |
 
 ---
 
@@ -168,6 +169,18 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   `KAGGLE_API_TOKEN="C:\Users\acer\.kaggle_teammate\access_token"` (`KAGGLE_CONFIG_DIR` silently falls back to
   Vaibhav's login with Kaggle CLI 2.2.4).
 - **Next:** A2 (v3 as a third engine in v29) and B1 (ranker v2 on Kaggle), each on the owner's yes.
+
+## B1 Ranker v2 on Kaggle (2026-10-07) -> running
+- **Goal:** run S7 (ranker v2: 4,000 simulated structures, class-1 + class-2 views, 5 seeds) where RAM is not a limit.
+- **Changes:** `kaggle_train/` -> `busypersonn/casmi26-train` (private, T4 x2, internet off). First cell embeds the
+  current `casmi/*.py` (`python kaggle_train/embed_code.py`; the assets dataset has v3-era code). The 3 CPU table
+  workers now run while the fp model trains on the GPU. Inputs: competition data, `busypersonn/casmi26-assets`
+  (private copy, sharing the original gave 403), `metric/rdkit-2026-3-3-wheel`.
+- **Commands:** `KAGGLE_API_TOKEN="C:\Users\acer\.kaggle_teammate\access_token" kaggle kernels push -p kaggle_train`
+  (laptop), version 1 pushed 2026-10-07. Outputs in `/kaggle/working/out`: `fp_model_rk2.pt`, `rk2_table.parquet`,
+  `ranker_s0-4.txt`, `table_part*.log`; CV lines for ranker v2 vs the v3 ranker are in the log.
+- **Quota at push:** Vipin 27.3 h GPU left, Vaibhav 4.8 h (refresh 2026-10-10).
+- **Result:** pending.
 
 ---
 

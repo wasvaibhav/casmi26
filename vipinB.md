@@ -18,8 +18,9 @@
    `KAGGLE_API_TOKEN="C:\Users\acer\.kaggle_teammate\access_token" kaggle ...`. (`KAGGLE_CONFIG_DIR` does NOT work:
    Kaggle CLI 2.2.4 reads `access_token` only from `~/.kaggle/`, and silently falls back to Vaibhav's login.)
    Check: `kaggle kernels list --mine` must show `busypersonn/...` kernels.
-4. Our private dataset `casmi26-assets` is shared with Vipin's account (Kaggle dataset settings -> collaborators), or
-   a copy is uploaded under his account.
+4. Assets: sharing `vaibhavsinghkaira/casmi26-assets` still gave 403 on 2026-10-07, so a private copy
+   `busypersonn/casmi26-assets` was uploaded (candidates.parquet, v3 ranker.txt, ms_entropy wheels; staged in
+   `data/kaggle/assets_b/`). Code is not in it: the notebook embeds the current `casmi/*.py`.
 5. In each notebook's `kernel-metadata.json`: `id` = `busypersonn/<notebook>`, GPU on, accelerator T4 x2.
 6. Vipin's Kaggle account is phone-verified (Kaggle requires it for GPU).
 

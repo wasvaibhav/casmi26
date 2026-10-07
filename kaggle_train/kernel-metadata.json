@@ -12,7 +12,7 @@
     "enveda-CASMI26-molecule-id-mass-spectra"
   ],
   "dataset_sources": [
-    "vaibhavsinghkaira/casmi26-assets",
+    "busypersonn/casmi26-assets",
     "metric/rdkit-2026-3-3-wheel"
   ],
   "kernel_sources": []
