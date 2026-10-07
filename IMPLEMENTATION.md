@@ -27,8 +27,8 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | S9 | 10-04 | Repo optimisation, reference/ pull, this log | v3 re-scored identically | - | done |
 | S10 | 10-04 | Reproduce public v29 stack (0.415) on our account | not CV-able (public datasets) | 0.411 | worked, not prize-eligible |
 | S11 | 10-05 | Team split: Option A (Vaibhav) / Option B (Vipin) plans | - | - | docs done |
-| B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | running | - | pushed v1 |
-| A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | pending | submitted, scoring |
+| B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | rk+1fp: 0.541 / 0.712 / 0.028 | not submitted | p2 +0.05, p1 broken; fix config |
+| A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | 0.403 | failed (-0.008), dropped |
 
 ---
 
@@ -181,7 +181,19 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   (laptop), version 1 pushed 2026-10-07. Outputs in `/kaggle/working/out`: `fp_model_rk2.pt`, `rk2_table.parquet`,
   `ranker_s0-4.txt`, `table_part*.log`; CV lines for ranker v2 vs the v3 ranker are in the log.
 - **Quota at push:** Vipin 27.3 h GPU left, Vaibhav 4.8 h (refresh 2026-10-10).
-- **Result:** pending.
+- **Runtime:** 5,348 s total (prep 200 s, fp training 12 epochs ~2,750 s in parallel with the table workers, table
+  concat 215 s, fit 5 seeds ~300 s, CV 813 s + 241 s). Outputs saved on Kaggle (kernel output).
+- **CV (fp_model_rk2 in both, MRR@25 p1 / p2 / p3 / p2-noPCL):**
+
+  | config | ranker v2 (5 seeds) | v3 ranker |
+  |---|---|---|
+  | v3 weights | 0.778 / 0.665 / 0.034 / 0.676 | 0.867 / 0.647 / 0.029 / 0.646 |
+  | rk only | 0.532 / 0.707 / 0.028 / 0.716 | 0.766 / 0.655 / 0.022 / 0.651 |
+  | rk + 1 fp | 0.541 / **0.712** / 0.028 / 0.722 | 0.771 / 0.660 / 0.023 / 0.655 |
+  | rk + gate.9 lib x10 | 0.610 / 0.703 / 0.028 / 0.712 | 0.799 / 0.653 / 0.022 / 0.647 |
+  | rk + 2 analog + 2 fp | 0.764 / 0.664 / 0.031 / 0.680 | 0.858 / 0.639 / 0.029 / 0.640 |
+- **Verdict:** ranker v2 is clearly better on class 2 (p2 +0.05) but loses class 1 (p1 0.87 -> 0.54-0.78): the
+  library gate/weight must be re-tuned for it before a submission. Not submitted yet.
 
 ## A2 v3 as a third engine in the v29 fusion (2026-10-07) -> pending
 - **Goal:** v3 (0.323) makes different mistakes from v29's two engines; add it to the reciprocal-rank fusion.
@@ -197,7 +209,9 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   timeout. Get only the log: `kaggle kernels output <kernel> --file-pattern '(\.log$|^submission\.csv$)'`
   (the full output is 70+ MB of library files).
 - **Submitted:** 2026-10-07 10:05 IST (ref 56900231, kernel v1, from busypersonn). Expected ~0.413 (range 0.40-0.425).
-- **Result:** pending (~5-6 h scoring rerun).
+- **Result:** public LB **0.403** (v29 alone 0.411): -0.008, inside noise but negative. **Verdict:** failed; a weak
+  third engine (0.323) adds wrong candidates. Do not pick it as a final. Leaderboard at that time: 1st 0.481,
+  2nd 0.466, 3rd 0.452, 10th 0.441; public notebooks now claim 0.417-0.425.
 
 ---
 
