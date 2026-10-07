@@ -28,7 +28,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | S10 | 10-04 | Reproduce public v29 stack (0.415) on our account | not CV-able (public datasets) | 0.411 | worked, not prize-eligible |
 | S11 | 10-05 | Team split: Option A (Vaibhav) / Option B (Vipin) plans | - | - | docs done |
 | B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | running | - | pushed v1 |
-| A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | pending | pushed v1 |
+| A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | pending | submitted, scoring |
 
 ---
 
@@ -191,7 +191,13 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   Fusion: score = 1/(3+r_v29) + 0.6/(3+r_engine2) + **0.3/(3+r_v3)**, then the same ICEBERG/GLACIER re-rank.
 - **Account:** Vipin's GPU on the user's request (Vaibhav had 4.8 h left): kernel `busypersonn/casmi26-v29-a2`
   (T4, internet off, v29's pinned Docker image). The assets dataset got version 2 (+ v3 code + `fp_model.pt`).
-- **Not prize-eligible** (v29 datasets). **Result:** pending.
+- **Not prize-eligible** (v29 datasets).
+- **Commit run (12 molecules):** COMPLETE; log: v3 `library 22,575 spectra, reps 371,921 (79s)`, `v3 engine lists 12 255s`,
+  fused submission written at 1646 s. Full rerun estimate for v3: ~1 h (channels ~8 s/molecule), under the 90-min
+  timeout. Get only the log: `kaggle kernels output <kernel> --file-pattern '(\.log$|^submission\.csv$)'`
+  (the full output is 70+ MB of library files).
+- **Submitted:** 2026-10-07 10:05 IST (ref 56900231, kernel v1, from busypersonn). Expected ~0.413 (range 0.40-0.425).
+- **Result:** pending (~5-6 h scoring rerun).
 
 ---
 
