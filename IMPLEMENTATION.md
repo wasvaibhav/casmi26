@@ -243,7 +243,10 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 - **Result:** **e1 (looser) 0.439**, e2 (tighter) 0.430, V18 0.425. Both moves beat V18 and looser beat tighter by
   0.009: more PubChem proposals at rank 1 helps. e1 is our best LB (+0.014). e3 submitted 2026-10-08 13:37 IST
   (ref 56943667), pending.
-- **Next:** even looser promotion (e4) and e1 + e3 combined (e5).
+- **E1.1** (the user's name for E1 loosened further; kernel `casmi26-v18-e1-1`, variant `e1-1`): S > 5.0, pop >= 3,
+  margin > 100. Pushed 2026-10-08. Above 0.439 -> keep loosening; below -> E1 is near the best setting.
+- **Naming rule (user):** a follow-up of a variant is named after it (E1.1, E1.2, ...), not a new number.
+- **Next:** E1 + E3 combined, after E3's score.
 
 ---
 

@@ -21,6 +21,8 @@ VARIANTS = {
     "e2": [("S_TAU, POP_TAU = 6.0, 5.0", "S_TAU, POP_TAU = 6.5, 6.0"), (PROMO, PROMO.replace("250.0", "400.0"))],
     # A3-lite: proposals that are not promoted always get slots 2/4/6/8/10 instead of 4/8/12/16/20
     "e3": [("slots = SLOTS_AGG if rel > REL_TH else SLOTS_GENTLE", "slots = SLOTS_AGG")],
+    # E1.1 = E1 (0.439) loosened further; Kaggle slugs allow no dots, so the kernel is casmi26-v18-e1-1
+    "e1-1": [("S_TAU, POP_TAU = 6.0, 5.0", "S_TAU, POP_TAU = 5.0, 3.0"), (PROMO, PROMO.replace("250.0", "100.0"))],
 }
 
 
