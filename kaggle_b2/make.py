@@ -1,4 +1,4 @@
-"""Build the two B2 CV notebooks (GPU T4) for Vipin's account, with the repo's current casmi/*.py embedded.
+"""Build the two B2 CV notebooks (GPU T4, as the user asked) for Vipin's account, with current casmi/*.py embedded.
 
     python kaggle_b2/make.py           -> data/kaggle/b2_a/, data/kaggle/b2_b/
     KAGGLE_API_TOKEN="C:\\Users\\acer\\.kaggle_teammate\\access_token" kaggle kernels push -p data/kaggle/b2_a
@@ -78,7 +78,7 @@ def build(plan):
                        "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
     meta = {"id": f"busypersonn/casmi26-b2{plan}", "title": f"casmi26-b2{plan}", "code_file": f"casmi26-b2{plan}.ipynb",
             "language": "python", "kernel_type": "notebook", "is_private": True, "enable_gpu": True,
-            "machine_shape": "NvidiaTeslaT4",  # user's call 2026-10-08: run on Vipin's GPU slots
+            "machine_shape": "NvidiaTeslaT4",  # user's call (2026-10-08): run B2 on Vipin's GPUs
             "enable_internet": False, "competition_sources": ["enveda-CASMI26-molecule-id-mass-spectra"],
             "dataset_sources": ["busypersonn/casmi26-assets", "metric/rdkit-2026-3-3-wheel"],
             "kernel_sources": ["busypersonn/casmi26-train"]}
