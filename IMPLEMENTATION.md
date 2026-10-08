@@ -30,7 +30,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | rk+1fp: 0.541 / 0.712 / 0.028 | not submitted | p2 +0.05, p1 broken; fix config |
 | A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | 0.403 | failed (-0.008), dropped |
 | A0 | 10-07 | Public V18 Sovereign Zenith (0.425) unchanged, on vaibhavsinghkaira | not CV-able | **0.425** | reproduced; new Option A base |
-| A2b | 10-08 | V18 promotion variants e1 looser / e2 tighter / e3 slots 2-4-6-8-10 | not CV-able | pending | e1, e2 pushed; e3 waits (2-GPU limit) |
+| A2b | 10-08 | V18 promotion variants e1 looser / e2 tighter / e3 slots 2-4-6-8-10 | not CV-able | pending | e1, e2 submitted; e3 running |
 
 ---
 
@@ -238,6 +238,8 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   proposals always in slots 2/4/6/8/10 (instead of 4/8/12/16/20 unless margin > 600).
 - **Runs:** kernels `vaibhavsinghkaira/casmi26-v18-e1`, `-e2` pushed 2026-10-08 08:35 IST; `-e3` refused ("Maximum
   batch GPU session count of 2 reached"), push after e1/e2 finish. ~18 min GPU each.
+- **Commit runs:** e1, e2 COMPLETE (logs: ice=11 gl=11, promoted 0 on the 12 library-hit smoke molecules, 400 rows,
+  no errors). Submitted 2026-10-08 09:20 IST: e1 ref 56932811, e2 ref 56932816. e3 pushed 09:17 IST.
 - **Result:** pending. Differences under ~0.01 between variants are noise; keep V18 unless a variant is clearly better.
 
 ---
