@@ -54,7 +54,8 @@ Read this before writing a notebook cell; check the list before every push and s
 ## 5. Rules of the competition and the team
 21. Prize-eligible work uses only commercially usable inputs (no Ahmed datasets, no CC-BY-NC, nothing trained on
     NIST). Mark every version eligible / not eligible in backup.md.
-22. Team: 5 submissions per day for both accounts together; keep one prize-eligible final pick.
+22. Team: 5 submissions per day for both accounts together; keep one prize-eligible final pick. At most 2 GPU
+    commit runs at once per account ("Maximum batch GPU session count of 2 reached").
 23. Scoring reruns after a submission do not use GPU quota; only the commit run does.
 24. Vipin's account: `KAGGLE_API_TOKEN="C:\Users\acer\.kaggle_teammate\access_token" kaggle ...`
     (`KAGGLE_CONFIG_DIR` silently falls back to Vaibhav's login). Never print the token.

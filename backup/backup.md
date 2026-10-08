@@ -24,4 +24,4 @@ v1B p2 0.524 -> 0.225, v2 p2 0.565 -> 0.250, v3 p2 0.657 -> 0.323 (slope ~0.75 L
 | 5 | `v3_lb0.323` | 2026-10-03 | LightGBM ranker (no lib/pop features) + 10x library gated at 0.75 + 4 analog + 4 fingerprint (4096-wide fp model, all data); `fp_model.pt` + `ranker.txt` included | 0.872 / 0.657 / 0.028 | **0.323** (best, prize-safe) | casmi26-submit v4 |
 | 6 | `kaggle_v29/` (repo folder) | 2026-10-04 | unchanged public v29 fusion notebook (wangpenghua), our private copy; non-commercial datasets -> **not prize-eligible** | not CV-able | **0.411** (best LB) | casmi26-v29-public v1 |
 | 7 | git commit `A2: v3 as third engine` (kaggle_v29/) | 2026-10-07 | v29 + our v3 as a third fusion engine (W3 0.3); worse, do not pick | not CV-able | 0.403 | busypersonn/casmi26-v29-a2 v1 |
-| 8 | `reference/pub_enveda-casmi-2026-v18-sovereign-zenith/` | 2026-10-07 | public V18 Sovereign Zenith, unchanged; not prize-eligible | not CV-able | pending (public 0.425) | casmi26-v18 v1 |
+| 8 | `reference/pub_enveda-casmi-2026-v18-sovereign-zenith/` | 2026-10-07 | public V18 Sovereign Zenith, unchanged; not prize-eligible | not CV-able | **0.425** (best LB) | casmi26-v18 v1 |

@@ -1,0 +1,47 @@
+"""Build one-change variants of the public V18 notebook (0.425) as separate private kernels.
+
+    python kaggle_v18/variants.py e1 e2 e3      -> data/kaggle/v18_<name>/ (notebook + kernel-metadata.json)
+    kaggle kernels push -p data/kaggle/v18_<name>
+
+Base: reference/pub_enveda-casmi-2026-v18-sovereign-zenith/ (pulled 2026-10-07, unchanged code).
+Each variant is a list of exact text replacements in the notebook's code; each must match exactly once.
+"""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT / "reference" / "pub_enveda-casmi-2026-v18-sovereign-zenith"
+
+PROMO = "if (S is not None and float(S) > S_TAU and pop_top >= POP_TAU) or (rel > 250.0):"
+VARIANTS = {
+    # A2 looser promotion: more confident PubChem proposals take rank 1
+    "e1": [("S_TAU, POP_TAU = 6.0, 5.0", "S_TAU, POP_TAU = 5.5, 4.0"), (PROMO, PROMO.replace("250.0", "150.0"))],
+    # A2 tighter promotion: fewer PubChem proposals take rank 1
+    "e2": [("S_TAU, POP_TAU = 6.0, 5.0", "S_TAU, POP_TAU = 6.5, 6.0"), (PROMO, PROMO.replace("250.0", "400.0"))],
+    # A3-lite: proposals that are not promoted always get slots 2/4/6/8/10 instead of 4/8/12/16/20
+    "e3": [("slots = SLOTS_AGG if rel > REL_TH else SLOTS_GENTLE", "slots = SLOTS_AGG")],
+}
+
+
+def build(name):
+    nb = json.loads(next(BASE.glob("*.ipynb")).read_text(encoding="utf-8"))
+    for old, new in VARIANTS[name]:
+        hits = [c for c in nb["cells"] if c["cell_type"] == "code" and old in "".join(c["source"])]
+        assert len(hits) == 1 and "".join(hits[0]["source"]).count(old) == 1, f"{name}: not exactly one match: {old}"
+        src = "".join(hits[0]["source"]).replace(old, new)
+        hits[0]["source"] = src.splitlines(keepends=True)
+    meta = json.loads((BASE / "kernel-metadata.json").read_text(encoding="utf-8"))
+    meta.pop("id_no", None)
+    meta.update(id=f"vaibhavsinghkaira/casmi26-v18-{name}", title=f"casmi26-v18-{name}",
+                code_file=f"casmi26-v18-{name}.ipynb", is_private=True)
+    out = ROOT / "data" / "kaggle" / f"v18_{name}"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / meta["code_file"]).write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    print(name, "->", out, VARIANTS[name])
+
+
+if __name__ == "__main__":
+    for n in sys.argv[1:]:
+        build(n)

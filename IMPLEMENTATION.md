@@ -29,7 +29,8 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | S11 | 10-05 | Team split: Option A (Vaibhav) / Option B (Vipin) plans | - | - | docs done |
 | B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | rk+1fp: 0.541 / 0.712 / 0.028 | not submitted | p2 +0.05, p1 broken; fix config |
 | A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | 0.403 | failed (-0.008), dropped |
-| A0 | 10-07 | Public V18 Sovereign Zenith (0.425) unchanged, on vaibhavsinghkaira | not CV-able | pending | submitted, scoring |
+| A0 | 10-07 | Public V18 Sovereign Zenith (0.425) unchanged, on vaibhavsinghkaira | not CV-able | **0.425** | reproduced; new Option A base |
+| A2b | 10-08 | V18 promotion variants e1 looser / e2 tighter / e3 slots 2-4-6-8-10 | not CV-able | pending | e1, e2 pushed; e3 waits (2-GPU limit) |
 
 ---
 
@@ -225,7 +226,19 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   as found in the diff), 400 molecules written, 1,059 s. "CLAW STAGE HEALTH | ICE NOT RUN" is printed although both
   ran: the health variable is only set on failure (codeimple rule 2).
 - **Submitted:** 2026-10-07 20:18 IST (ref 56913958, kernel v1). Expected ~0.42-0.425. **Not prize-eligible.**
-- **Result:** pending.
+- **Result:** public LB **0.425** (same as the public notebook). Our best LB; leaderboard 2026-10-08: 1st 0.481,
+  2nd 0.466, 3rd 0.452.
+
+## A2b Promotion variants on V18 (2026-10-08) -> pending
+- **Why:** V18's gain comes from promoting confident PubChem-only proposals to rank 1 (`reference/PUBLIC_NOTEBOOKS.md`);
+  its thresholds (S > 6.0 and popularity >= 5, or margin > 250) were never tuned. No offline check is possible: the
+  smoke molecules are all library hits (promotion never fires) and V18's models saw all of train, so the LB decides.
+- **Variants** (`python kaggle_v18/variants.py e1 e2 e3` -> `data/kaggle/v18_<name>/`, one change each):
+  e1 looser (S > 5.5, pop >= 4, margin > 150); e2 tighter (S > 6.5, pop >= 6, margin > 400); e3 non-promoted
+  proposals always in slots 2/4/6/8/10 (instead of 4/8/12/16/20 unless margin > 600).
+- **Runs:** kernels `vaibhavsinghkaira/casmi26-v18-e1`, `-e2` pushed 2026-10-08 08:35 IST; `-e3` refused ("Maximum
+  batch GPU session count of 2 reached"), push after e1/e2 finish. ~18 min GPU each.
+- **Result:** pending. Differences under ~0.01 between variants are noise; keep V18 unless a variant is clearly better.
 
 ---
 
