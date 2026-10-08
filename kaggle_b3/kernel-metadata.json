@@ -1,0 +1,14 @@
+{
+  "id": "busypersonn/casmi26-b3-pop",
+  "title": "casmi26-b3-pop",
+  "code_file": "pubchem_pop.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": true,
+  "competition_sources": [],
+  "dataset_sources": ["busypersonn/casmi26-assets"],
+  "kernel_sources": []
+}
