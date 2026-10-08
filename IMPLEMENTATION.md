@@ -249,7 +249,11 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   margin > 100. Submitted 14:50 IST (ref 56946626): **0.433** (< E1 0.439). e3 (slots 2/4/6/8/10): **0.426** (= V18).
   Verdict: E1's thresholds (S > 5.5, pop >= 4, margin > 150) are near the best; looser or tighter both lose.
 - **Naming rule (user):** a follow-up of a variant is named after it (E1.1, E1.2, ...), not a new number.
-- **Next:** E1 + E3 combined, after E3's score.
+- **E1.x round 2 (2026-10-08 22:00 IST)**, each = E1 + one untuned V18 knob (`kaggle_v18/variants.py`):
+  E1.2 pool popularity `POOLPOP_MU` 0.15 -> 0.25 (same raise gave +0.005 in the other public line);
+  E1.3 engine-2 fusion weight `ALPHA` 0.6 -> 0.8 (inherited, never tuned);
+  E1.4 PubChem shortlist `POP_UNION` 200 -> 500 (feeds the promotion). E1.2, E1.3 pushed (queued);
+  E1.4 waits for a GPU slot. Submit tomorrow (0 submissions left on 2026-10-08).
 
 ## B2 Ranker v2 with the library balanced (2026-10-08) -> running (CV only)
 - **Problem (B1):** ranker v2 lifts class 2 (CV p2 0.660 -> 0.712) but class 1 falls (p1 0.87 -> 0.54-0.78).

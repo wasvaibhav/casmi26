@@ -24,6 +24,15 @@ VARIANTS = {
     # E1.1 = E1 (0.439) loosened further; Kaggle slugs allow no dots, so the kernel is casmi26-v18-e1-1
     "e1-1": [("S_TAU, POP_TAU = 6.0, 5.0", "S_TAU, POP_TAU = 5.0, 3.0"), (PROMO, PROMO.replace("250.0", "100.0"))],
 }
+E1 = VARIANTS["e1"]  # best so far (0.439); E1.x = E1 + one more change
+VARIANTS.update({
+    # E1.2: pool popularity re-rank 0.15 -> 0.25 (the same raise gave +0.005 in the other public line, 0.404 -> 0.409)
+    "e1-2": E1 + [("POOLPOP_MU = 0.15", "POOLPOP_MU = 0.25")],
+    # E1.3: more weight on engine 2 in the final fusion (0.6 was inherited, never tuned)
+    "e1-3": E1 + [("ALPHA, KRR = 0.6, 3.0", "ALPHA, KRR = 0.8, 3.0")],
+    # E1.4: more well-documented PubChem structures always in the PubChem shortlist (feeds the promotion)
+    "e1-4": E1 + [("POP_LAM, POP_UNION = 0.25, 200", "POP_LAM, POP_UNION = 0.25, 500")],
+})
 
 
 def build(name):
