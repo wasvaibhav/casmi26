@@ -151,11 +151,12 @@ if __name__ == "__main__":
         t = add_fp(t, fingerprint.predict_all(paths, test))
         print(f"fingerprint channel added from {FP_MODELS} ({time.time() - t0:.0f}s)", flush=True)
     if weights.get("w_rk"):
-        rk_paths = [os.path.join(assets, f) for f in RANKER_MODELS]
+        rankers = os.environ.get("CASMI_RANKERS", ",".join(RANKER_MODELS)).split(",")  # e.g. ranker_s0.txt,...,ranker_s4.txt
+        rk_paths = [os.path.join(assets, f) for f in rankers]
         assert all(map(os.path.exists, rk_paths)) and "fpsim" in t, f"w_rk needs {rk_paths} and the fingerprint channel"
         from casmi import ranker
         t = ranker.add_rk(t, ranker.load(rk_paths))
-        print(f"ranker added ({time.time() - t0:.0f}s)", flush=True)
+        print(f"ranker added from {rankers} ({time.time() - t0:.0f}s)", flush=True)
     sub = submission(t, test.molecule_id.unique(), **weights)
     validate(sub)
     assert set(sub.molecule_id) == set(test.molecule_id)

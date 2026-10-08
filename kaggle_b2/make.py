@@ -9,6 +9,7 @@ Inputs: competition data, busypersonn/casmi26-assets (candidates, wheels), the r
 kernel busypersonn/casmi26-train (fp_model_rk2.pt, ranker_s*.txt, rk2_table.parquet).
 """
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,6 +90,31 @@ def build(plan):
     print(plan, "->", out)
 
 
+# B2 submission: the v3 submit notebook (kaggle/) with ranker v2 and the best b2a weights (CV p1 0.690 / p2 0.694).
+B2_WEIGHTS = '{"w_rk": 1, "w_lib": 10, "lib_tau": 0.9, "w_analog": 4, "w_fp": 4}'
+B2_RANKERS = ",".join(f"ranker_s{s}.txt" for s in range(5))
+
+
+def build_submit():
+    nb = json.loads((ROOT / "kaggle" / "casmi26-submit.ipynb").read_text(encoding="utf-8"))
+    run = "subprocess.run([sys.executable, '-m', 'casmi.predict'"
+    cells = [c for c in nb["cells"] if run in "".join(c["source"])]
+    assert len(cells) == 1
+    src = "".join(cells[0]["source"]).replace(
+        run, f"os.environ['CASMI_WEIGHTS'] = '{B2_WEIGHTS}'\nos.environ['CASMI_RANKERS'] = '{B2_RANKERS}'\n" + run, 1)
+    cells[0]["source"] = src.splitlines(keepends=True)
+    meta = {"id": "busypersonn/casmi26-b2-submit", "title": "casmi26-b2-submit", "code_file": "casmi26-b2-submit.ipynb",
+            "language": "python", "kernel_type": "notebook", "is_private": True, "enable_gpu": True,
+            "machine_shape": "NvidiaTeslaT4", "enable_internet": False,
+            "competition_sources": ["enveda-CASMI26-molecule-id-mass-spectra"],
+            "dataset_sources": ["busypersonn/casmi26-assets", "metric/rdkit-2026-3-3-wheel"], "kernel_sources": []}
+    out = ROOT / "data" / "kaggle" / "b2_submit"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / meta["code_file"]).write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    print("submit ->", out)
+
+
 if __name__ == "__main__":
-    for p in ("a", "b"):
-        build(p)
+    for p in sys.argv[1:] or ("a", "b"):
+        build_submit() if p == "submit" else build(p)

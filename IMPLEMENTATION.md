@@ -266,6 +266,10 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   Mixed 16:84 (hidden test ~16% library hits): v3 ranker + v3 weights 0.867 / 0.647 -> 0.682; **b2a best
   `rk1 lib10 tau0.9 anfp4` 0.690 / 0.694 -> 0.693** (+0.011, ~+0.008 LB, inside noise); b2b (no lib features)
   best 0.836 / 0.638 -> 0.670, worse than v3. Ranker v2 is not the big jump hoped for (~0.35 was based on p2 only).
+- **Submission package (2026-10-08 21:25 IST):** `busypersonn/casmi26-assets` new version = current code +
+  `ranker_s0-4.txt` (B1) + v3's all-data `fp_model.pt`; notebook `busypersonn/casmi26-b2-submit` (GPU T4) built by
+  `python kaggle_b2/make.py submit` from `kaggle/casmi26-submit.ipynb` with env `CASMI_WEIGHTS` (rk1 lib10 tau0.9
+  anfp4) and `CASMI_RANKERS` (new in `predict.py`). Commit run queued; submit after the log check. Expected ~0.33.
 - **Pushed:** first on CPU (~15:05 IST); the user wanted GPU, and both CPU kernels were gone from Kaggle by 15:16,
   so both were pushed again on **GPU T4** (`machine_shape NvidiaTeslaT4`) at ~15:20 IST (b2a queued, b2b running).
   User rule: when the user names the hardware (GPU/CPU), use exactly that; ask before changing it. **Result:** pending. Next: best row -> new assets version + submit notebook on
