@@ -30,8 +30,8 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | rk+1fp: 0.541 / 0.712 / 0.028 | not submitted | p2 +0.05, p1 broken; fix config |
 | A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | 0.403 | failed (-0.008), dropped |
 | A0 | 10-07 | Public V18 Sovereign Zenith (0.425) unchanged, on vaibhavsinghkaira | not CV-able | **0.425** | reproduced; new Option A base |
-| B2 | 10-08 | Ranker v2 + library balance: b2a (weight grid, 81) and b2b (refit without lib features, 36), GPU T4 on busypersonn | running | - | CV only |
-| A2b | 10-08 | V18 promotion variants e1 looser / e2 tighter / e3 slots 2-4-6-8-10 | not CV-able | **e1 0.439**, e2 0.430, e3 pending | looser promotion helps (+0.014) |
+| B2 | 10-08 | Ranker v2 + library balance: b2a (weight grid, 81) and b2b (refit without lib features, 36), GPU T4 on busypersonn | best b2a: p1 0.690 / p2 0.694 (mix 0.693 vs v3 0.682) | - | small gain, not packaged yet |
+| A2b | 10-08 | V18 promotion variants e1 looser / e2 tighter / e3 slots 2-4-6-8-10 | not CV-able | **e1 0.439**, e2 0.430, e3 0.426, E1.1 0.433 | E1 is the sweet spot; keep E1 |
 
 ---
 
@@ -245,8 +245,8 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   0.009: more PubChem proposals at rank 1 helps. e1 is our best LB (+0.014). e3 submitted 2026-10-08 13:37 IST
   (ref 56943667), pending.
 - **E1.1** (the user's name for E1 loosened further; kernel `casmi26-v18-e1-1`, variant `e1-1`): S > 5.0, pop >= 3,
-  margin > 100. Pushed 2026-10-08, submitted 14:50 IST (ref 56946626), pending. Above 0.439 -> keep loosening;
-  below -> E1 is near the best setting.
+  margin > 100. Submitted 14:50 IST (ref 56946626): **0.433** (< E1 0.439). e3 (slots 2/4/6/8/10): **0.426** (= V18).
+  Verdict: E1's thresholds (S > 5.5, pop >= 4, margin > 150) are near the best; looser or tighter both lose.
 - **Naming rule (user):** a follow-up of a variant is named after it (E1.1, E1.2, ...), not a new number.
 - **Next:** E1 + E3 combined, after E3's score.
 
@@ -262,6 +262,10 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 - **Code:** `ranker.py` (env `CASMI_RK_DROP`, `CASMI_RK_TAG`), `validate.py` (grids b2a/b2b + "best p2 with p1 >= 0.85"
   summary), `kaggle_b2/make.py` (builds both notebooks, embeds current code; inputs: competition data,
   `busypersonn/casmi26-assets`, rdkit wheel, kernel output `busypersonn/casmi26-train`). Tests pass.
+- **Result (CV, fp_model_rk2):** a clear p1/p2 trade-off: a low library gate saves class 1 and hurts class 2.
+  Mixed 16:84 (hidden test ~16% library hits): v3 ranker + v3 weights 0.867 / 0.647 -> 0.682; **b2a best
+  `rk1 lib10 tau0.9 anfp4` 0.690 / 0.694 -> 0.693** (+0.011, ~+0.008 LB, inside noise); b2b (no lib features)
+  best 0.836 / 0.638 -> 0.670, worse than v3. Ranker v2 is not the big jump hoped for (~0.35 was based on p2 only).
 - **Pushed:** first on CPU (~15:05 IST); the user wanted GPU, and both CPU kernels were gone from Kaggle by 15:16,
   so both were pushed again on **GPU T4** (`machine_shape NvidiaTeslaT4`) at ~15:20 IST (b2a queued, b2b running).
   User rule: when the user names the hardware (GPU/CPU), use exactly that; ask before changing it. **Result:** pending. Next: best row -> new assets version + submit notebook on
