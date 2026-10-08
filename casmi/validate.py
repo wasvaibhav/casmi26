@@ -16,6 +16,7 @@ structures (fp_model_rk*.pt, ranker trained on simulations) or every view is lea
 """
 import sys
 import time
+from itertools import product
 from pathlib import Path
 
 import pandas as pd
@@ -41,6 +42,12 @@ GRIDS = {  # results of every grid run so far: IMPLEMENTATION.md
              "rk + 1 fp": dict(w_lib=0, w_analog=0, w_fp=1, w_rk=1),
              "rk + gate.9 lib x10": dict(w_lib=10, lib_tau=0.9, w_analog=0, w_rk=1),
              "rk + 2 analog + 2 fp": {**R, "w_analog": 2, "w_fp": 2}},
+    # B2-a: ranker v2's raw score may swamp the library term (p1 fell 0.87 -> 0.78), so scale it down / lift the library
+    "b2a": {f"rk{r} lib{l} tau{t} anfp{a}": dict(w_rk=r, w_lib=l, lib_tau=t, w_analog=a, w_fp=a)
+            for r, l, t, a in product((0.25, 0.5, 1), (10, 20, 40), (0.6, 0.75, 0.9), (0, 2, 4))},
+    # B2-b: ranker v2 refit without library features (v3's recipe), library left to the gated linear term
+    "b2b": {f"rk{r} lib{l} tau{t} anfp{a}": dict(w_rk=r, w_lib=l, lib_tau=t, w_analog=a, w_fp=a)
+            for r, l, t, a in product((0.5, 1), (10, 20), (0.6, 0.75, 0.9), (0, 2, 4))},
 }
 
 
@@ -106,6 +113,7 @@ def main():
     print(f"feature tables ready ({time.time() - t0:.0f}s)\n", flush=True)
 
     print(f"{'config':28s}" + "".join(f"{v:>10s}" for v in views) + "   (MRR@25)")
+    results = {}
     for name, w in configs.items():
         row = []
         for v, t in tables.items():
@@ -114,7 +122,12 @@ def main():
             mrr = score(solution, sub)
             assert abs(mrr - (1 / r[r > 0]).sum() / len(r)) < 1e-9  # our ranks agree with the official metric
             row.append(mrr)
+        results[name] = row
         print(f"{name:28s}" + "".join(f"{x:10.4f}" for x in row), flush=True)
+    keep = {n: r for n, r in results.items() if r[0] >= 0.85}  # class 1 must stay near v3 (0.87)
+    print(f"\nbest p2 with p1 >= 0.85 ({len(keep)} of {len(results)} configs):")
+    for n, r in sorted(keep.items(), key=lambda x: -x[1][1])[:5]:
+        print(f"  {n:28s}" + "".join(f"{x:10.4f}" for x in r))
     print(f"\ndone ({time.time() - t0:.0f}s)")
 
 

@@ -30,6 +30,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | rk+1fp: 0.541 / 0.712 / 0.028 | not submitted | p2 +0.05, p1 broken; fix config |
 | A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | 0.403 | failed (-0.008), dropped |
 | A0 | 10-07 | Public V18 Sovereign Zenith (0.425) unchanged, on vaibhavsinghkaira | not CV-able | **0.425** | reproduced; new Option A base |
+| B2 | 10-08 | Ranker v2 + library balance: b2a (weight grid, 81) and b2b (refit without lib features, 36), CPU on busypersonn | running | - | CV only |
 | A2b | 10-08 | V18 promotion variants e1 looser / e2 tighter / e3 slots 2-4-6-8-10 | not CV-able | **e1 0.439**, e2 0.430, e3 pending | looser promotion helps (+0.014) |
 
 ---
@@ -248,6 +249,21 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   below -> E1 is near the best setting.
 - **Naming rule (user):** a follow-up of a variant is named after it (E1.1, E1.2, ...), not a new number.
 - **Next:** E1 + E3 combined, after E3's score.
+
+## B2 Ranker v2 with the library balanced (2026-10-08) -> running (CV only)
+- **Problem (B1):** ranker v2 lifts class 2 (CV p2 0.660 -> 0.712) but class 1 falls (p1 0.87 -> 0.54-0.78).
+  Likely cause: `predict.score` adds the raw lambdarank score (`w_rk * rk`, not z-scored); ranker v2's scale can swamp
+  the gated library term (`w_lib * lib`, at most 10).
+- **Two plans in parallel** (user asked for both of Vipin's slots; both are CPU-only, no GPU quota used):
+  - **b2a** `busypersonn/casmi26-b2a`: B1's ranker v2 as is, grid `b2a` = w_rk {0.25, 0.5, 1} x w_lib {10, 20, 40}
+    x lib_tau {0.6, 0.75, 0.9} x w_analog = w_fp {0, 2, 4} (81 configs).
+  - **b2b** `busypersonn/casmi26-b2b`: refit ranker v2 on B1's `rk2_table.parquet` without `lib`/`max_lib` (v3's
+    recipe; `CASMI_RK_DROP=lib,max_lib CASMI_RK_TAG=_nolib python -m casmi.ranker fit`), grid `b2b` (36 configs).
+- **Code:** `ranker.py` (env `CASMI_RK_DROP`, `CASMI_RK_TAG`), `validate.py` (grids b2a/b2b + "best p2 with p1 >= 0.85"
+  summary), `kaggle_b2/make.py` (builds both notebooks, embeds current code; inputs: competition data,
+  `busypersonn/casmi26-assets`, rdkit wheel, kernel output `busypersonn/casmi26-train`). Tests pass.
+- **Pushed:** 2026-10-08 ~15:45 IST. **Result:** pending. Next: best row -> new assets version + submit notebook on
+  Vipin's account; submit only on the user's word.
 
 ---
 

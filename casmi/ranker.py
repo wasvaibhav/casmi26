@@ -13,6 +13,7 @@ are not features (every training truth is in train; popularity is inflated for s
   python -m casmi.ranker table          -> rk2_c<k>.parquet per chunk (resumable, re-run until done), then rk2_table.parquet
   python -m casmi.ranker fit            -> ranker_s<seed>.txt (5 seeds) + held-out MRR per view
 """
+import os
 import sys
 import time
 from pathlib import Path
@@ -27,11 +28,13 @@ from casmi.spectra import ADDUCT_SHIFT
 TRAIN, CANDS, P = "data/raw/train.parquet", "data/processed/candidates.parquet", "data/processed/"
 V = P + "rk2_"
 NCHUNK, SEEDS = 32, range(5)
-MODELS = [P + f"ranker_s{s}.txt" for s in SEEDS]
+# fit variants: CASMI_RK_DROP=lib,max_lib leaves features out, CASMI_RK_TAG=_nolib names the models ranker_nolib_s<k>.txt
+DROP = set(filter(None, os.environ.get("CASMI_RK_DROP", "").split(",")))
+MODELS = [P + f"ranker{os.environ.get('CASMI_RK_TAG', '')}_s{s}.txt" for s in SEEDS]
 NP = "enveda-np-examples"
-FEATURES = ["lib", "analog", "fpsim", "frag", "in_coconut", "abs_ppm", "n_spec", "n_formula",
-            "r_analog", "r_fpsim", "r_frag", "rf_analog", "rf_fpsim", "rf_frag", "max_lib", "max_analog", "max_fpsim",
-            "log_n"]
+FEATURES = [f for f in ["lib", "analog", "fpsim", "frag", "in_coconut", "abs_ppm", "n_spec", "n_formula",
+                        "r_analog", "r_fpsim", "r_frag", "rf_analog", "rf_fpsim", "rf_frag", "max_lib", "max_analog",
+                        "max_fpsim", "log_n"] if f not in DROP]
 
 
 def features(t: pd.DataFrame) -> pd.DataFrame:
