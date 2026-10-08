@@ -76,6 +76,15 @@ ranker (XGBoost pairwise), reciprocal-rank fusion 1/(3 + r1) + alpha/(3 + r2), a
 Generate formula-consistent edits of the top analogs (+-CH2, +-O, methylation, glycoside on/off). Keep it narrow:
 public "much wider generator" cost -0.024.
 
+## Implementation (files, notebooks, inputs) - all on Vipin's account `busypersonn`, submit only on the user's word
+| Step | Code change | Kaggle notebook | Inputs | GPU |
+|---|---|---|---|---|
+| B2 | `validate.py`: grid `b2` (w_lib {5,10,20} x lib_tau {0.6,0.75,0.9} x w_fp {0,1,2} x w_analog {0,1,2}); best row -> `predict.WEIGHTS`, `RANKER_MODELS = ranker_s0..s4` | CV notebook (variant of `kaggle_train/`), then the submit notebook (`kaggle/`) re-pointed to `busypersonn` | competition data, `busypersonn/casmi26-assets` (new version: code + 5 ranker seeds), output of kernel `busypersonn/casmi26-train` (fp_model_rk2.pt, ranker_s*.txt) via `kernel_sources` | none for CV (CPU) |
+| B3 | `candidates.py`: join popularity by InChIKey14; `predict.score`: + mu x z(log1p(substances) + log1p(papers)) | data notebook with internet on: PubChem FTP `CID-SID`, `CID-PMID`, `CID-InChI-Key` -> counts per InChIKey14 -> dataset `busypersonn/casmi26-pubchem-pop` | PubChem FTP (public domain) | none |
+| B4 | new `casmi/pubchem.py`: +-10 ppm window -> top 200 by popularity + top N by a fast fingerprint pre-score -> top 50 join the candidate table (`in_pubchem_only`) -> ranker; promotion rule after ranking; `DROP_PCL_ONLY` off for this channel | data notebook: `CID-SMILES` -> element/mass filter -> RDKit mass -> mass-sorted shards -> dataset `busypersonn/casmi26-pubchem-store` (~5-8 GB) | PubChem FTP | none for the store; GPU for fp scoring at inference |
+| B5 | new `casmi/isomer.py`: LightGBM lambdarank per spectrum over same-formula pool candidates; features from `frag.py` (explained intensity, per-peak subformula match, neutral losses) + fp similarity; structure-held-out CV; output joins the ranker as a feature | training notebook (variant of `kaggle_train/`) | train.parquet, our pool | ~10-15 h |
+Every step: CV first, record B<n> in IMPLEMENTATION.md, follow `codeimple.md` (health lines, log check before submit).
+
 ## Projection (honest)
 0.323 -> B2 ~0.35 -> B3 ~0.36 -> B4 ~0.39 -> B5 ~0.41 -> B6/B7 ~0.42. All-in 0.40-0.43 in about 3-4 weeks; top 3
 (0.45-0.48) needs B5 to work clearly better than the public simulators. If the host enforces the license rule, many
