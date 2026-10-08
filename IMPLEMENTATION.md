@@ -254,7 +254,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 - **Problem (B1):** ranker v2 lifts class 2 (CV p2 0.660 -> 0.712) but class 1 falls (p1 0.87 -> 0.54-0.78).
   Likely cause: `predict.score` adds the raw lambdarank score (`w_rk * rk`, not z-scored); ranker v2's scale can swamp
   the gated library term (`w_lib * lib`, at most 10).
-- **Two plans in parallel** (user asked for both of Vipin's slots; both are CPU-only, no GPU quota used):
+- **Two plans in parallel** on Vipin's GPU (v1 was pushed CPU-only; the user asked for GPU, so v2 of both runs on T4):
   - **b2a** `busypersonn/casmi26-b2a`: B1's ranker v2 as is, grid `b2a` = w_rk {0.25, 0.5, 1} x w_lib {10, 20, 40}
     x lib_tau {0.6, 0.75, 0.9} x w_analog = w_fp {0, 2, 4} (81 configs).
   - **b2b** `busypersonn/casmi26-b2b`: refit ranker v2 on B1's `rk2_table.parquet` without `lib`/`max_lib` (v3's
