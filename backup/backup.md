@@ -27,3 +27,5 @@ v1B p2 0.524 -> 0.225, v2 p2 0.565 -> 0.250, v3 p2 0.657 -> 0.323 (slope ~0.75 L
 | 8 | `reference/pub_enveda-casmi-2026-v18-sovereign-zenith/` | 2026-10-07 | public V18 Sovereign Zenith, unchanged; not prize-eligible | not CV-able | 0.425 | casmi26-v18 v1 |
 | 9 | `kaggle_v18/variants.py e1` | 2026-10-08 | V18 + looser promotion (S > 5.5, pop >= 4, margin > 150); not prize-eligible | not CV-able | **0.439** (best LB) | casmi26-v18-e1 v1 |
 | 10 | `kaggle_v18/variants.py e2` | 2026-10-08 | V18 + tighter promotion (S > 6.5, pop >= 6, margin > 400); not prize-eligible | not CV-able | 0.430 | casmi26-v18-e2 v1 |
+| 11 | `kaggle_v18/variants.py e3` | 2026-10-08 | V18 + non-promoted PubChem always in slots 2/4/6/8/10; not prize-eligible | not CV-able | 0.426 | casmi26-v18-e3 v1 |
+| 12 | `kaggle_v18/variants.py e1-1` | 2026-10-08 | E1.1: V18 + promotion looser than E1 (S > 5.0, pop >= 3, margin > 100); not prize-eligible | not CV-able | 0.433 | casmi26-v18-e1-1 v1 |
