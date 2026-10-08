@@ -52,6 +52,24 @@ Read this before writing a notebook cell; check the list before every push and s
     our guesses are.
 
 ## 5. Rules of the competition and the team
+Official Rules tab (read 2026-10-08): prizes $16k / $12k / $9k / $7k / $6k for private-LB places 1-5; winner
+license **MIT** (OSI, commercial use allowed); competition data CC BY-NC 4.0 (never share it outside the
+competition, never commit it); max team size 5; 5 submissions/day, 2 final picks; tie -> the earlier submission wins.
+- **Code:** only OSI-licensed code that does not limit commercial use (Foundational 6.c). Code shipped inside a
+  "non-commercial" dataset (Ahmed's engine) breaks this.
+- **Data / pretrained models with an incompatible license:** the winner need not open-source them (2.5.a.3), but
+  the host said on the forum (741359) that non-commercial inputs make a solution ineligible, and host decisions are
+  final. Treat them as not prize-eligible.
+- **External data/tools:** public, equally accessible to all, free or minimal cost (2.6). No hand-labelling of
+  test data (Foundational 4.b).
+- **Disqualified winner -> the next-ranked submission becomes the potential winner** (Foundational 7.b). If the
+  host enforces licenses, eligible teams move up.
+- **Sponsor may ask a potential winner to fix license conflicts within one week** (Foundational 9.b).
+- **Winner must deliver:** training + inference code, environment description, a reproducible method write-up and
+  a code repository link (2.5.b, 2.8); sign prize documents (W-8BEN outside the US) within two weeks; prize is split
+  evenly among team members unless all agree otherwise.
+- One Kaggle account per person; no private code/data sharing outside the team (public sharing on Kaggle is
+  allowed and counts as an OSI license).
 21. Prize-eligible work uses only commercially usable inputs (no Ahmed datasets, no CC-BY-NC, nothing trained on
     NIST). Mark every version eligible / not eligible in backup.md.
 22. Team: 5 submissions per day for both accounts together; keep one prize-eligible final pick. At most 2 GPU
