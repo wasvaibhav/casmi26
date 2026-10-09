@@ -258,6 +258,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   (POP_UNION 500); submitted 2026-10-09 08:45 IST **from vaibhavsinghkaira** (a teammate's kernel can be submitted).
   **Scores: E1.2 0.425, E1.3 0.431, E1.4 0.439** (none beats E1 0.439). Knob tuning on V18 is exhausted.
 - **B3 submit runs COMPLETE** (logs show "popularity from ...pubchem_pop.parquet", mu 0.25 / 1.0, 400 molecules).
+  Submitted 2026-10-09 21:38 IST from vaibhavsinghkaira: mu 0.25 ref 57014435, mu 1.0 ref 57014437. Pending.
 
 ## B2 Ranker v2 with the library balanced (2026-10-08) -> running (CV only)
 - **Problem (B1):** ranker v2 lifts class 2 (CV p2 0.660 -> 0.712) but class 1 falls (p1 0.87 -> 0.54-0.78).
