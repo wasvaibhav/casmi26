@@ -36,6 +36,12 @@ VARIANTS.update({
     # E1.5 / E1.6: the opposite directions of E1.3 (ALPHA 0.8 -> 0.431) and E1.2 (POOLPOP_MU 0.25 -> 0.425)
     "e1-5": E1 + [("ALPHA, KRR = 0.6, 3.0", "ALPHA, KRR = 0.45, 3.0")],
     "e1-6": E1 + [("POOLPOP_MU = 0.15", "POOLPOP_MU = 0.08")],
+    # E1.7: softer reciprocal-rank fusion (KRR 3 -> 5: lower ranks of both engines count more)
+    "e1-7": E1 + [("ALPHA, KRR = 0.6, 3.0", "ALPHA, KRR = 0.6, 5.0")],
+    # E1.8: longer base list from engine 1 (TOPN 60 -> 100) before popularity, simulators and fusion
+    "e1-8": E1 + [("TOPN, ICE_LAM, ICE_BUDGET, ICE_PC = 60, 1.0, 5400, True", "TOPN, ICE_LAM, ICE_BUDGET, ICE_PC = 100, 1.0, 5400, True")],
+    # E1.9: PubChem merge/promotion also for molecules with library similarity 0.90-0.95 (LIB_TAU 0.9 -> 0.95)
+    "e1-9": E1 + [("LIB_TAU, REL_TH = 0.9, 600.0", "LIB_TAU, REL_TH = 0.95, 600.0")],
 })
 
 

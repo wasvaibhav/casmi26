@@ -323,6 +323,20 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 - **Next:** score += mu x z(log1p(n_sid) + log1p(n_pmid)) for pool candidates; CV mu {0.1, 0.15, 0.25} on top of B2;
   submit the best on the user's word.
 
+## Queue for 2026-10-10 (built and run 2026-10-09 night; submit only if the log is right)
+Logs are saved with `python logs/fetch.py <owner/kernel> ...` into `logs/<slug>.log` (health lines printed).
+| Name | Account (run + submit) | Change | Log |
+|---|---|---|---|
+| B3 mu 0.25 / mu 1.0 | busypersonn | v3 + own popularity (failed only because submitted from Vaibhav's ID) | OK, saved |
+| E1.5 | run on busypersonn (public inputs) -> submit vaibhavsinghkaira | E1 + fusion ALPHA 0.45 | OK, saved |
+| E1.6 | run on busypersonn (public inputs) -> submit vaibhavsinghkaira | E1 + POOLPOP_MU 0.08 | OK, saved |
+| **B3.1** | busypersonn | v3 + popularity mu 1.0 + keep PubChemLite-only structures (env `CASMI_KEEP_PCL=1`; CV: with PCL p2 0.852 vs noPCL 0.841) | running |
+| **B3.2** | busypersonn | same with mu 0.25 | running |
+| **E1.7** | vaibhavsinghkaira | E1 + fusion KRR 3 -> 5 | running |
+| **E1.8** | vaibhavsinghkaira | E1 + base list TOPN 60 -> 100 | running |
+| E1.9 | vaibhavsinghkaira | E1 + LIB_TAU 0.9 -> 0.95 (PubChem merge also for lib_max 0.90-0.95) | built, push after E1.7/E1.8 (2-GPU limit) |
+Submissions: 5 per day for the team; 2026-10-10 starts with the 4 already-checked ones (B3 x2, E1.5, E1.6).
+
 ---
 
 ## Template for the next entry

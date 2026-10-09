@@ -112,6 +112,10 @@ SUBMITS = {
     **{f"b3-mu{str(m).replace('.', '')}": (f"os.environ['CASMI_WEIGHTS'] = '{{\"mu\": {m}}}'\n"
                                           "os.environ['CASMI_POP'] = find('pubchem_pop.parquet')\n",
                                           ["busypersonn/casmi26-b3-pop"]) for m in (0.25, 1.0)},
+    # B3.1 / B3.2: B3 + keep PubChemLite-only structures (a small first step towards B4's PubChem channel)
+    **{f"b3-{i}": (f"os.environ['CASMI_WEIGHTS'] = '{{\"mu\": {m}}}'\nos.environ['CASMI_KEEP_PCL'] = '1'\n"
+                   "os.environ['CASMI_POP'] = find('pubchem_pop.parquet')\n",
+                   ["busypersonn/casmi26-b3-pop"]) for i, m in ((1, 1.0), (2, 0.25))},
 }
 
 

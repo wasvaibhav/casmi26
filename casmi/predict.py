@@ -23,7 +23,9 @@ INFO = ["pubmed", "patents", "annotypes", "in_coconut", "in_pcl", "in_train"]
 # grid 7 (CLAUDE.md). v2 was dict(w_lib=1, w_analog=1, w_frag=0.02, mu=0, lib_tau=0.75, w_fp=1) -> LB 0.250.
 # Override with env CASMI_WEIGHTS='{"w_rk": 0}' etc.
 WEIGHTS = dict(w_lib=10.0, lib_tau=0.75, w_analog=4.0, w_fp=4.0, w_rk=1.0, w_frag=0.0, mu=0.0)
-DROP_PCL_ONLY = True  # PubChemLite-only structures: never helped in CV; extra PubChem isomers are decoys
+import os as _os
+# PubChemLite-only structures: never helped in CV without popularity; B3.x keeps them (env CASMI_KEEP_PCL=1)
+DROP_PCL_ONLY = _os.environ.get("CASMI_KEEP_PCL") != "1"
 FP_MODELS = ["fp_model.pt"]  # files next to candidates.parquet; several = averaged ensemble (e.g. + fp_model_merged.pt)
 RANKER_MODELS = ["ranker.txt"]  # v3; several = seed-averaged (ranker v2: ranker_s0.txt ... ranker_s4.txt)
 
