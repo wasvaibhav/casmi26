@@ -9,13 +9,13 @@ Deadlines: team merge / entry Dec 7 2026, final submission Dec 14 2026 (23:59 UT
 - Do nothing without the user's explicit yes: training runs, uploads, Kaggle notebooks/submissions, installs, closing
   their apps. Read-only checks (RAM, status, logs) are fine. Propose the next step and wait.
 - One Kaggle submission is allowed after each roadmap step (GOAL_450_PROMPT.md), to measure it.
-- GitHub push only after a version scores 0.450+ on the public LB. Local commits are fine.
+- GitHub: commit and push after every step (user, 2026-10-09; replaces the old 'push only at 0.450+' rule).
 - After every step: append an entry to IMPLEMENTATION.md, update backup/backup.md; backup + zip every scored version.
 - Everything runs on the user's laptop; using Kaggle for training needs their yes first.
 - Never permanently delete files; give the user the command instead.
 
 ## RESUME HERE
-Best: v3 = LB 0.323 (backup/v3_lb0.323 + v3_lb0.323_full.zip), rank 1137/2228. Goal 0.450 (GOAL_450_PROMPT.md).
+Best LB: E1 = 0.439 (V18 + looser promotion, not prize-eligible). Best own/prize-eligible: v3 = 0.323. Goal 0.450+.
 Open decision for the user: base = our prize-safe pipeline vs the public 0.415 stack (reference/v29_lb0.415, not
 prize-eligible). Step S7 ranker v2 is coded but not run (laptop RAM ~1.8 GB free; Kaggle notebook kaggle_train/ ready):
 1. `python -m casmi.fingerprint train --epochs=12 --hidden=4096 --exclude=data/processed/rk2_structs.npy --out=data/processed/fp_model_rk2.pt`

@@ -13,7 +13,7 @@
 ## Setup (already done on this laptop)
 - Kaggle CLI logged in (`~/.kaggle/credentials.json`); competition rules accepted.
 - `.claude/settings.local.json` allows only: `kaggle kernels push/status/output`, `kaggle competitions submit/submissions`.
-- Repo: `C:\Users\acer\Desktop\casmi26` (private GitHub `wasvaibhav/casmi26`; push only after LB >= 0.450).
+- Repo: `C:\Users\acer\Desktop\casmi26` (private GitHub `wasvaibhav/casmi26`; push after every step).
 
 ## Workflow per step
 1. Propose the change (OptionAplan.md step) -> Vaibhav says yes.

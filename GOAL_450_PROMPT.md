@@ -31,7 +31,7 @@ Restate the current pipeline and the plan in 10 lines before changing code.
 0. **Do nothing without my explicit yes**: training runs, uploads, Kaggle notebooks, installs, closing my apps.
    Read-only checks are fine. Propose the next step, explain it in one or two lines, and wait for me.
 1. **One Kaggle submission is allowed after each roadmap step** (A, B, C, ...) to measure it on the LB.
-2. **Push to GitHub only after a version scores 0.450+ on the LB.** Commit locally as often as you like.
+2. **Commit and push to GitHub after every step** (user, 2026-10-09).
    Update `CLAUDE.md` and `backup/backup.md` after every step.
 3. Every scored version gets `backup/vX_lb<score>/` (code, notebook, models, submission.csv), a full zip
    `backup/vX_lb<score>_full.zip` with the Kaggle assets, and a row in `backup/backup.md`.

@@ -10,7 +10,7 @@ CV is optimistic and does not track the LB well, the LB score is the one that co
 Rules from the user (current, 2026-10-03):
 - Nothing runs without the user's explicit yes (training, uploads, Kaggle runs/submissions, installs, closing apps).
 - One Kaggle submission is allowed after each roadmap step (GOAL_450_PROMPT.md) to measure it.
-- GitHub push only after a version scores **0.450+** on the public LB.
+- GitHub: commit and push after every step (user, 2026-10-09; replaces the old 'push only at 0.450+' rule).
 - Docs (this file, CLAUDE.md) are updated after every step.
 History: push after 0.300+ was met by v3 (0.323) and pushed. CV -> LB calibration (no-popularity configs):
 v1B p2 0.524 -> 0.225, v2 p2 0.565 -> 0.250, v3 p2 0.657 -> 0.323 (slope ~0.75 LB per CV p2).
