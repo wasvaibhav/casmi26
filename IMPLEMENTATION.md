@@ -31,7 +31,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | 0.403 | failed (-0.008), dropped |
 | A0 | 10-07 | Public V18 Sovereign Zenith (0.425) unchanged, on vaibhavsinghkaira | not CV-able | **0.425** | reproduced; new Option A base |
 | B2 | 10-08 | Ranker v2 + library balance: b2a (weight grid, 81) and b2b (refit without lib features, 36), GPU T4 on busypersonn | best b2a: p1 0.690 / p2 0.694 (mix 0.693 vs v3 0.682) | **0.305** | failed on LB (< v3 0.323) |
-| B3 | 10-08 | PubChem popularity per InChIKey14 of our pool (public-domain FTP), GPU T4 + internet on busypersonn | v3 + pop grid (running) | - | data: 96.5% of pool matched |
+| B3 | 10-08 | PubChem popularity per InChIKey14 of our pool (public-domain FTP), GPU T4 + internet on busypersonn | mu 0.25: 0.903 / 0.729; mu 1: 0.942 / 0.852 (CV inflated) | pending | 2 submit notebooks running |
 | A2b | 10-08 | V18 promotion variants e1 looser / e2 tighter / e3 slots 2-4-6-8-10 | not CV-able | **e1 0.439**, e2 0.430, e3 0.426, E1.1 0.433 | E1 is the sweet spot; keep E1 |
 
 ---
@@ -256,6 +256,7 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   E1.4 waits for a GPU slot. E1.2 and E1.3 submitted 2026-10-09 08:07 IST from vaibhavsinghkaira (refs 56986451,
   56986456). E1.4 ran on Vipin's account (`busypersonn/casmi26-v18-e1-4`, user's call; `CASMI_KAGGLE_OWNER`); log OK
   (POP_UNION 500); submitted 2026-10-09 08:45 IST **from vaibhavsinghkaira** (a teammate's kernel can be submitted).
+  **Scores: E1.2 0.425, E1.3 0.431** (both below E1 0.439; E1 stays the base); E1.4 pending.
 
 ## B2 Ranker v2 with the library balanced (2026-10-08) -> running (CV only)
 - **Problem (B1):** ranker v2 lifts class 2 (CV p2 0.660 -> 0.712) but class 1 falls (p1 0.87 -> 0.54-0.78).
@@ -300,6 +301,13 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   env `CASMI_POP` in validate/predict, `python kaggle_b2/make.py 3`. CV over-rates popularity: pick a small mu.
 - **v1 ERROR:** `data/processed/fp_model_rk2.pt` missing: the setup found B1's output via `ranker_s0.txt`, which since
   B2 also sits in `casmi26-assets` (sorted first). Fixed: locate B1's output by `fp_model_rk2.pt`. v2 pushed 08:40 IST.
+- **CV (v2, p1 / p2 / p3 / p2-noPCL):** mu 0: 0.867 / 0.647 / 0.029 / 0.646 (= v3); mu 0.1: 0.887 / 0.681;
+  mu 0.25: 0.903 / 0.729; mu 0.5: 0.922 / 0.795; mu 1: 0.942 / 0.852; mu 2: 0.942 / 0.867 / 0.025. **Not trusted:**
+  the CV molecules are famous natural products (v1A: popularity +0.27 CV p2, LB -0.004). The LB decides.
+- **Submit notebooks** (`python kaggle_b2/make.py b3-mu025 b3-mu10`): `busypersonn/casmi26-b3-mu025` and `-mu10`
+  (GPU T4) = v3 + env `CASMI_WEIGHTS {"mu": m}` + `CASMI_POP` from kernel `casmi26-b3-pop`. The assets dataset
+  got the current code first (its `predict.py` predated `CASMI_POP` and would have ignored it silently).
+  Log must show "popularity from ..." before submitting.
 - **Next:** score += mu x z(log1p(n_sid) + log1p(n_pmid)) for pool candidates; CV mu {0.1, 0.15, 0.25} on top of B2;
   submit the best on the user's word.
 

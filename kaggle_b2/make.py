@@ -106,20 +106,30 @@ B2_WEIGHTS = '{"w_rk": 1, "w_lib": 10, "lib_tau": 0.9, "w_analog": 4, "w_fp": 4}
 B2_RANKERS = ",".join(f"ranker_s{s}.txt" for s in range(5))
 
 
-def build_submit():
+# B3 submissions: v3 (default WEIGHTS, ranker.txt) + our PubChem popularity at two strengths (CV over-rates popularity)
+SUBMITS = {
+    "b2-submit": (f"os.environ['CASMI_WEIGHTS'] = '{B2_WEIGHTS}'\nos.environ['CASMI_RANKERS'] = '{B2_RANKERS}'\n", []),
+    **{f"b3-mu{str(m).replace('.', '')}": (f"os.environ['CASMI_WEIGHTS'] = '{{\"mu\": {m}}}'\n"
+                                          "os.environ['CASMI_POP'] = find('pubchem_pop.parquet')\n",
+                                          ["busypersonn/casmi26-b3-pop"]) for m in (0.25, 1.0)},
+}
+
+
+def build_submit(name="b2-submit"):
+    env, sources = SUBMITS[name]
     nb = json.loads((ROOT / "kaggle" / "casmi26-submit.ipynb").read_text(encoding="utf-8"))
     run = "subprocess.run([sys.executable, '-m', 'casmi.predict'"
     cells = [c for c in nb["cells"] if run in "".join(c["source"])]
     assert len(cells) == 1
-    src = "".join(cells[0]["source"]).replace(
-        run, f"os.environ['CASMI_WEIGHTS'] = '{B2_WEIGHTS}'\nos.environ['CASMI_RANKERS'] = '{B2_RANKERS}'\n" + run, 1)
+    src = "".join(cells[0]["source"]).replace(run, env + run, 1)
     cells[0]["source"] = src.splitlines(keepends=True)
-    meta = {"id": "busypersonn/casmi26-b2-submit", "title": "casmi26-b2-submit", "code_file": "casmi26-b2-submit.ipynb",
+    slug = f"casmi26-{name}"
+    meta = {"id": f"busypersonn/{slug}", "title": slug, "code_file": f"{slug}.ipynb",
             "language": "python", "kernel_type": "notebook", "is_private": True, "enable_gpu": True,
             "machine_shape": "NvidiaTeslaT4", "enable_internet": False,
             "competition_sources": ["enveda-CASMI26-molecule-id-mass-spectra"],
-            "dataset_sources": ["busypersonn/casmi26-assets", "metric/rdkit-2026-3-3-wheel"], "kernel_sources": []}
-    out = ROOT / "data" / "kaggle" / "b2_submit"
+            "dataset_sources": ["busypersonn/casmi26-assets", "metric/rdkit-2026-3-3-wheel"], "kernel_sources": sources}
+    out = ROOT / "data" / "kaggle" / name.replace("-", "_")
     out.mkdir(parents=True, exist_ok=True)
     (out / meta["code_file"]).write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
@@ -128,4 +138,4 @@ def build_submit():
 
 if __name__ == "__main__":
     for p in sys.argv[1:] or ("a", "b"):
-        build_submit() if p == "submit" else build(p)
+        build_submit("b2-submit" if p == "submit" else p) if p == "submit" or p in SUBMITS else build(p)
