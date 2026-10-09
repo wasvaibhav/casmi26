@@ -26,6 +26,11 @@ Read this before writing a notebook cell; check the list before every push and s
 8. Before submitting, the log must show: every stage health "ran", the new block's count line, `submission.csv`
    written with all molecules, and no `Traceback`. If any is missing, do not submit.
 
+9b. **Submit from the account that can read every input.** The scoring rerun runs as the submitter. B3 used
+    Vipin's private dataset + private notebook output and was submitted from Vaibhav's ID -> both submissions
+    failed ("Notebook Threw Exception"; commit runs had passed). Private `busypersonn/*` inputs -> submit from
+    `busypersonn`; public-only notebooks (V18/E1.x) work from either team account.
+
 ## 3. Environment
 9. **Pin the Docker image** (`docker_image` in kernel-metadata.json). A new Kaggle image (Python 3.12 -> 3.13)
    broke the ICEBERG wheels. If the image changes, re-check every wheel install in the log.

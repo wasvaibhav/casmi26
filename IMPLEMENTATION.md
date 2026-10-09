@@ -265,7 +265,10 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   PubChem lists (cell 4) before the base lists (cell 7), so the port is: embed the module, install after cell 6,
   inject the top 50 PubChem proposals per molecule when lib_max < 0.7, fall back to no injection on any error.
 - **B3 submit runs COMPLETE** (logs show "popularity from ...pubchem_pop.parquet", mu 0.25 / 1.0, 400 molecules).
-  Submitted 2026-10-09 21:38 IST from vaibhavsinghkaira: mu 0.25 ref 57014435, mu 1.0 ref 57014437. Pending.
+  Submitted 2026-10-09 21:38 IST from vaibhavsinghkaira: mu 0.25 ref 57014435, mu 1.0 ref 57014437 -> **both
+  "Notebook Threw Exception"**: the scoring rerun runs as the submitter, and Vaibhav's account cannot read Vipin's
+  private inputs (casmi26-assets, casmi26-b3-pop). B2 (same inputs, submitted by Vipin) scored; E1.4 (public inputs,
+  submitted by Vaibhav) scored. Fix: resubmit both from busypersonn on 2026-10-10 (codeimple rule 9b).
 
 ## B2 Ranker v2 with the library balanced (2026-10-08) -> running (CV only)
 - **Problem (B1):** ranker v2 lifts class 2 (CV p2 0.660 -> 0.712) but class 1 falls (p1 0.87 -> 0.54-0.78).
