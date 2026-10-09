@@ -4,6 +4,9 @@ Predict 2D structures (SMILES) of natural-product-like molecules from LC-MS/MS s
 Deadlines: team merge / entry Dec 7 2026, final submission Dec 14 2026 (23:59 UTC).
 **Full history of every step, grid and result: IMPLEMENTATION.md. Scored backups: backup/backup.md.**
 **Code rules learned from mistakes (read before writing a notebook cell): codeimple.md.**
+**Account rule (user, 2026-10-09):** prize-eligible models (our own code + commercially usable data: v3, B-line) run
+AND are submitted on Vipin's account `busypersonn`; ranking-only models (V18, E1, E1.x, anything with
+non-commercial data) run AND are submitted on Vaibhav's account `vaibhavsinghkaira`.
 
 ## USER RULES (current) -- follow exactly
 - Do nothing without the user's explicit yes: training runs, uploads, Kaggle notebooks/submissions, installs, closing

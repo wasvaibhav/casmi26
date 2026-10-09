@@ -32,3 +32,7 @@
 ## Coordination with Vaibhav (vaibhavA.md)
 - Default submission split: Option B max 3/day, Option A max 2/day.
 - At least one of the team's 2 final picks must be an Option B (prize-eligible) version.
+
+**Account rule (user, 2026-10-09):** prize-eligible models (our own code + commercially usable data: v3, B-line) run
+AND are submitted on Vipin's account `busypersonn`; ranking-only models (V18, E1, E1.x, anything with
+non-commercial data) run AND are submitted on Vaibhav's account `vaibhavsinghkaira`.

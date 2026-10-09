@@ -26,6 +26,10 @@ Read this before writing a notebook cell; check the list before every push and s
 8. Before submitting, the log must show: every stage health "ran", the new block's count line, `submission.csv`
    written with all molecules, and no `Traceback`. If any is missing, do not submit.
 
+9a. **Account rule (user, 2026-10-09):** prize-eligible models (our own code + commercially usable data: v3, B-line) run
+    AND are submitted on Vipin's account `busypersonn`; ranking-only models (V18, E1, E1.x, anything with
+    non-commercial data) run AND are submitted on Vaibhav's account `vaibhavsinghkaira`.
+    
 9b. **Submit from the account that can read every input.** The scoring rerun runs as the submitter. B3 used
     Vipin's private dataset + private notebook output and was submitted from Vaibhav's ID -> both submissions
     failed ("Notebook Threw Exception"; commit runs had passed). Private `busypersonn/*` inputs -> submit from

@@ -25,3 +25,7 @@
 - Submissions are shared: **5 per day for the whole team**. Default split: Option A max 2/day, Option B max 3/day.
 - Final picks (2 per team): agree together. Keep at least one **prize-eligible** (Option B) final pick.
 - Share code only inside the team (Kaggle forbids private sharing outside it).
+
+**Account rule (user, 2026-10-09):** prize-eligible models (our own code + commercially usable data: v3, B-line) run
+AND are submitted on Vipin's account `busypersonn`; ranking-only models (V18, E1, E1.x, anything with
+non-commercial data) run AND are submitted on Vaibhav's account `vaibhavsinghkaira`.
