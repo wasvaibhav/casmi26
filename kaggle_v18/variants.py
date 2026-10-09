@@ -33,6 +33,9 @@ VARIANTS.update({
     "e1-3": E1 + [("ALPHA, KRR = 0.6, 3.0", "ALPHA, KRR = 0.8, 3.0")],
     # E1.4: more well-documented PubChem structures always in the PubChem shortlist (feeds the promotion)
     "e1-4": E1 + [("POP_LAM, POP_UNION = 0.25, 200", "POP_LAM, POP_UNION = 0.25, 500")],
+    # E1.5 / E1.6: the opposite directions of E1.3 (ALPHA 0.8 -> 0.431) and E1.2 (POOLPOP_MU 0.25 -> 0.425)
+    "e1-5": E1 + [("ALPHA, KRR = 0.6, 3.0", "ALPHA, KRR = 0.45, 3.0")],
+    "e1-6": E1 + [("POOLPOP_MU = 0.15", "POOLPOP_MU = 0.08")],
 })
 
 

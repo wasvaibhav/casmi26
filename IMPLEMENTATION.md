@@ -256,7 +256,14 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   E1.4 waits for a GPU slot. E1.2 and E1.3 submitted 2026-10-09 08:07 IST from vaibhavsinghkaira (refs 56986451,
   56986456). E1.4 ran on Vipin's account (`busypersonn/casmi26-v18-e1-4`, user's call; `CASMI_KAGGLE_OWNER`); log OK
   (POP_UNION 500); submitted 2026-10-09 08:45 IST **from vaibhavsinghkaira** (a teammate's kernel can be submitted).
-  **Scores: E1.2 0.425, E1.3 0.431, E1.4 0.439** (none beats E1 0.439). Knob tuning on V18 is exhausted.
+  **Scores: E1.2 0.425, E1.3 0.431, E1.4 0.439** (none beats E1 0.439).
+- **E1.5 / E1.6 (2026-10-09 21:50 IST, Vipin's GPU):** the opposite directions of the two losers: E1.5 fusion
+  `ALPHA` 0.6 -> 0.45, E1.6 `POOLPOP_MU` 0.15 -> 0.08. Submit 2026-10-10 (0 submissions left on 10-09).
+- **Next big V18 step: PubChem join** (idea from the 0.421 public line, +0.011 measured there: 0.409 -> 0.420).
+  Its `pc_join.py` (17.5 KB, `reference/pub_casmi26-v4n-fusion-pubchem-on-public-0-421`) wraps the same v1 engine
+  (`install(E, V)`, `build_records`, `set_injection` before `V.run`, `injected_mask`); V18 already computes the
+  PubChem lists (cell 4) before the base lists (cell 7), so the port is: embed the module, install after cell 6,
+  inject the top 50 PubChem proposals per molecule when lib_max < 0.7, fall back to no injection on any error.
 - **B3 submit runs COMPLETE** (logs show "popularity from ...pubchem_pop.parquet", mu 0.25 / 1.0, 400 molecules).
   Submitted 2026-10-09 21:38 IST from vaibhavsinghkaira: mu 0.25 ref 57014435, mu 1.0 ref 57014437. Pending.
 
