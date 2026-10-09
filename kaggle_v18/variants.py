@@ -7,6 +7,7 @@ Base: reference/pub_enveda-casmi-2026-v18-sovereign-zenith/ (pulled 2026-10-07, 
 Each variant is a list of exact text replacements in the notebook's code; each must match exactly once.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -44,7 +45,8 @@ def build(name):
         hits[0]["source"] = src.splitlines(keepends=True)
     meta = json.loads((BASE / "kernel-metadata.json").read_text(encoding="utf-8"))
     meta.pop("id_no", None)
-    meta.update(id=f"vaibhavsinghkaira/casmi26-v18-{name}", title=f"casmi26-v18-{name}",
+    owner = os.environ.get("CASMI_KAGGLE_OWNER", "vaibhavsinghkaira")  # busypersonn = Vipin's account
+    meta.update(id=f"{owner}/casmi26-v18-{name}", title=f"casmi26-v18-{name}",
                 code_file=f"casmi26-v18-{name}.ipynb", is_private=True)
     out = ROOT / "data" / "kaggle" / f"v18_{name}"
     out.mkdir(parents=True, exist_ok=True)

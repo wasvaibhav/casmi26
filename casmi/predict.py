@@ -136,6 +136,10 @@ if __name__ == "__main__":
     cands = pd.read_parquet(sys.argv[2] if len(sys.argv) > 2 else "data/processed/candidates.parquet")
     if DROP_PCL_ONLY:
         cands = cands[~(cands.in_pcl & ~cands.in_coconut & ~cands.in_train)]
+    if os.environ.get("CASMI_POP"):  # B3: PubChem popularity counts replace PubChemLite's
+        from casmi.candidates import with_pop
+        cands = with_pop(cands, os.environ["CASMI_POP"])
+        print("popularity from", os.environ["CASMI_POP"], flush=True)
     test = pd.read_parquet(f"{raw}/test.parquet")
     lib = library.read_near(f"{raw}/train.parquet", test, columns=library.COLS)
     reps = analog.read_rows(f"{raw}/train.parquet", analog.pick_reps(f"{raw}/train.parquet"), library.COLS)

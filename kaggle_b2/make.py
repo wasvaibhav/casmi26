@@ -39,6 +39,8 @@ for d in ('data/raw', 'data/processed', 'out'):
 links = [(f'{raw}/train.parquet', 'data/raw/train.parquet'), (f'{assets}/candidates.parquet', 'data/processed/candidates.parquet'),
          (f'{b1}/fp_model_rk2.pt', 'data/processed/fp_model_rk2.pt'), (f'{b1}/rk2_table.parquet', 'data/processed/rk2_table.parquet')]
 links += [(f'{b1}/ranker_s{s}.txt', f'data/processed/ranker_s{s}.txt') for s in range(5)]
+links += [(f'{assets}/ranker.txt', 'data/processed/ranker.txt')]  # v3's ranker (LB 0.323)
+links += [(p, 'data/processed/pubchem_pop.parquet') for p in glob.glob('/kaggle/input/**/pubchem_pop.parquet', recursive=True)[:1]]
 for src, dst in links:
     if not os.path.exists(f'{W}/{dst}'):
         os.symlink(src, f'{W}/{dst}')
@@ -59,7 +61,14 @@ for s in range(5):
     shutil.copy(f'{W}/data/processed/ranker_nolib_s{s}.txt', f'{W}/out/')
 print('B2-b done; models:', sorted(os.listdir(f'{W}/out')), f'{time.time() - T0:.0f}s')
 ''',
+    "3": '''# B3: v3 (ranker.txt) + our PubChem popularity (kernel busypersonn/casmi26-b3-pop), mu grid.
+assert os.path.exists(f'{W}/data/processed/pubchem_pop.parquet'), 'pubchem_pop.parquet not attached'
+run('casmi.validate', '--fresh', '--grid=b3', '--model=data/processed/fp_model_rk2.pt', '--ranker=data/processed/ranker.txt',
+    env={'CASMI_POP': 'data/processed/pubchem_pop.parquet'})
+print(f'B3 done in {time.time() - T0:.0f}s')
+''',
 }
+SOURCES = {"3": ["busypersonn/casmi26-train", "busypersonn/casmi26-b3-pop"]}
 
 
 def cell(cid, src):
@@ -77,13 +86,14 @@ def build(plan):
     nb = {"cells": [cell("code", embed), cell("setup", SETUP), cell("run", RUN[plan])],
           "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                        "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
-    meta = {"id": f"busypersonn/casmi26-b2{plan}", "title": f"casmi26-b2{plan}", "code_file": f"casmi26-b2{plan}.ipynb",
+    name = "casmi26-b3" if plan == "3" else f"casmi26-b2{plan}"
+    meta = {"id": f"busypersonn/{name}", "title": name, "code_file": f"{name}.ipynb",
             "language": "python", "kernel_type": "notebook", "is_private": True, "enable_gpu": True,
             "machine_shape": "NvidiaTeslaT4",  # user's call (2026-10-08): run B2 on Vipin's GPUs
             "enable_internet": False, "competition_sources": ["enveda-CASMI26-molecule-id-mass-spectra"],
             "dataset_sources": ["busypersonn/casmi26-assets", "metric/rdkit-2026-3-3-wheel"],
-            "kernel_sources": ["busypersonn/casmi26-train"]}
-    out = ROOT / "data" / "kaggle" / f"b2_{plan}"
+            "kernel_sources": SOURCES.get(plan, ["busypersonn/casmi26-train"])}
+    out = ROOT / "data" / "kaggle" / ("b3" if plan == "3" else f"b2_{plan}")
     out.mkdir(parents=True, exist_ok=True)
     (out / meta["code_file"]).write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")

@@ -43,6 +43,14 @@ def build(*sources: pd.DataFrame) -> pd.DataFrame:
     return out.sort_values("mass", ignore_index=True)
 
 
+def with_pop(cands: pd.DataFrame, path) -> pd.DataFrame:
+    """B3: PubChem counts (kaggle_b3/pubchem_pop.py) replace PubChemLite's: pubmed <- n_pmid, patents <- n_sid.
+    predict.score's popularity is log1p(pubmed) + log1p(patents), so no scoring code changes."""
+    pop = pd.read_parquet(path, columns=["inchikey14", "n_sid", "n_pmid"]).set_index("inchikey14")
+    m = cands.inchikey14.map
+    return cands.assign(pubmed=m(pop.n_pmid).fillna(0).astype(np.int64), patents=m(pop.n_sid).fillna(0).astype(np.int64))
+
+
 def lookup(cands: pd.DataFrame, mass: float, ppm: float = 10.0) -> pd.DataFrame:
     """Candidates whose monoisotopic mass is within ppm of the query neutral mass."""
     lo, hi = np.searchsorted(cands.mass.values, [mass * (1 - ppm * 1e-6), mass * (1 + ppm * 1e-6)])

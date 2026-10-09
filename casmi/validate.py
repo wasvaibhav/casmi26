@@ -14,6 +14,7 @@ spectrum does not depend on the rest of the library, so the views are just filte
 The fingerprint model / ranker are loaded only when the chosen grid uses them; both must be trained without the CV
 structures (fp_model_rk*.pt, ranker trained on simulations) or every view is leaked.
 """
+import os
 import sys
 import time
 from itertools import product
@@ -22,6 +23,7 @@ from pathlib import Path
 import pandas as pd
 
 from casmi import analog, library
+from casmi.candidates import with_pop
 from casmi.metric import ik14, score
 from casmi.predict import add_fp, candidate_table, channels, submission
 from casmi.spectra import ADDUCT_SHIFT
@@ -48,6 +50,8 @@ GRIDS = {  # results of every grid run so far: IMPLEMENTATION.md
     # B2-b: ranker v2 refit without library features (v3's recipe), library left to the gated linear term
     "b2b": {f"rk{r} lib{l} tau{t} anfp{a}": dict(w_rk=r, w_lib=l, lib_tau=t, w_analog=a, w_fp=a)
             for r, l, t, a in product((0.5, 1), (10, 20), (0.6, 0.75, 0.9), (0, 2, 4))},
+    # B3: v3 (LB 0.323; B2's ranker v2 scored lower, 0.305) + PubChem popularity mu * z(log1p(n_pmid) + log1p(n_sid))
+    "b3": {f"v3 + pop mu {m}": {**R, "w_analog": 4, "w_fp": 4, "mu": m} for m in (0, 0.1, 0.25, 0.5, 1.0, 2.0)},
 }
 
 
@@ -84,6 +88,9 @@ def main():
     lib_hits, analogs = pd.read_parquet(lh_path), pd.read_parquet(an_path)
 
     cands = pd.read_parquet(CANDS)
+    if os.environ.get("CASMI_POP"):  # B3: PubChem popularity counts
+        cands = with_pop(cands, os.environ["CASMI_POP"])
+        print("popularity from", os.environ["CASMI_POP"], "| with PubMed links:", int((cands.pubmed > 0).sum()), flush=True)
     in_val = cands.inchikey14.isin(val)
     pcl_only = cands.in_pcl & ~cands.in_coconut & ~cands.in_train
     lh2, an2 = lib_hits[~lib_hits.inchikey14.isin(val)], analogs[~analogs.inchikey14.isin(val)]

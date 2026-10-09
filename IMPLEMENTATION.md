@@ -30,8 +30,8 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
 | B1 | 10-07 | Ranker v2 training + CV on Kaggle (busypersonn, T4 x2) | rk+1fp: 0.541 / 0.712 / 0.028 | not submitted | p2 +0.05, p1 broken; fix config |
 | A2 | 10-07 | v29 + our v3 as a third fusion engine (W3 0.3), on busypersonn | not CV-able | 0.403 | failed (-0.008), dropped |
 | A0 | 10-07 | Public V18 Sovereign Zenith (0.425) unchanged, on vaibhavsinghkaira | not CV-able | **0.425** | reproduced; new Option A base |
-| B2 | 10-08 | Ranker v2 + library balance: b2a (weight grid, 81) and b2b (refit without lib features, 36), GPU T4 on busypersonn | best b2a: p1 0.690 / p2 0.694 (mix 0.693 vs v3 0.682) | - | small gain, not packaged yet |
-| B3 | 10-08 | PubChem popularity per InChIKey14 of our pool (public-domain FTP), GPU T4 + internet on busypersonn | - | - | data run queued |
+| B2 | 10-08 | Ranker v2 + library balance: b2a (weight grid, 81) and b2b (refit without lib features, 36), GPU T4 on busypersonn | best b2a: p1 0.690 / p2 0.694 (mix 0.693 vs v3 0.682) | **0.305** | failed on LB (< v3 0.323) |
+| B3 | 10-08 | PubChem popularity per InChIKey14 of our pool (public-domain FTP), GPU T4 + internet on busypersonn | v3 + pop grid (running) | - | data: 96.5% of pool matched |
 | A2b | 10-08 | V18 promotion variants e1 looser / e2 tighter / e3 slots 2-4-6-8-10 | not CV-able | **e1 0.439**, e2 0.430, e3 0.426, E1.1 0.433 | E1 is the sweet spot; keep E1 |
 
 ---
@@ -253,7 +253,8 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   E1.2 pool popularity `POOLPOP_MU` 0.15 -> 0.25 (same raise gave +0.005 in the other public line);
   E1.3 engine-2 fusion weight `ALPHA` 0.6 -> 0.8 (inherited, never tuned);
   E1.4 PubChem shortlist `POP_UNION` 200 -> 500 (feeds the promotion). E1.2, E1.3 pushed (queued);
-  E1.4 waits for a GPU slot. Submit tomorrow (0 submissions left on 2026-10-08).
+  E1.4 waits for a GPU slot. E1.2 and E1.3 submitted 2026-10-09 08:07 IST from vaibhavsinghkaira (refs 56986451,
+  56986456). E1.4 pushed to Vipin's account (`busypersonn/casmi26-v18-e1-4`, user's call; `CASMI_KAGGLE_OWNER`).
 
 ## B2 Ranker v2 with the library balanced (2026-10-08) -> running (CV only)
 - **Problem (B1):** ranker v2 lifts class 2 (CV p2 0.660 -> 0.712) but class 1 falls (p1 0.87 -> 0.54-0.78).
@@ -275,7 +276,9 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   `ranker_s0-4.txt` (B1) + v3's all-data `fp_model.pt`; notebook `busypersonn/casmi26-b2-submit` (GPU T4) built by
   `python kaggle_b2/make.py submit` from `kaggle/casmi26-submit.ipynb` with env `CASMI_WEIGHTS` (rk1 lib10 tau0.9
   anfp4) and `CASMI_RANKERS` (new in `predict.py`). Commit run COMPLETE (log: library 442,695 spectra, 5 ranker seeds, 400 molecules, 710 s). Submitted
-  2026-10-08 21:52 IST (ref 56962301, from busypersonn). Expected ~0.33 (v3 0.323). Prize-eligible.
+  2026-10-08 21:52 IST (ref 56962301, from busypersonn). Expected ~0.33. **Result: LB 0.305 (< v3 0.323).**
+  Verdict: failed. Trading class 1 for class 2 (gate 0.9) lost on the LB: the 16:84 CV mix over-rated p2, or the
+  hidden test has more library hits than assumed. Keep v3's library protection (gate 0.75) in every next step.
 - **Pushed:** first on CPU (~15:05 IST); the user wanted GPU, and both CPU kernels were gone from Kaggle by 15:16,
   so both were pushed again on **GPU T4** (`machine_shape NvidiaTeslaT4`) at ~15:20 IST (b2a queued, b2b running).
   User rule: when the user names the hardware (GPU/CPU), use exactly that; ask before changing it. **Result:** pending. Next: best row -> new assets version + submit notebook on
@@ -288,6 +291,12 @@ compared or undone later. **Append a new entry (template at the bottom) after ev
   "Plan B on Vipin's GPUs", internet on). Streams `CID-InChI-Key.gz` (keep CIDs whose InChIKey14 is in our 1,081,036
   candidates), then counts `CID-SID.gz` (substance records) and `CID-PMID.gz` (PubMed links) for those CIDs; output
   `pubchem_pop.parquet` (inchikey14, n_cid, n_sid, n_pmid) with a HEALTH line (coverage must be > 50%).
+- **Data result:** 124.7M CID-InChIKey rows -> 2.60M CIDs for 1,043,215 of 1,081,036 pool structures (96.5%);
+  389M CID-SID rows, 51.9M CID-PMID rows; 193,070 structures with >= 1 PubMed link (PubChemLite gave 91,777), all
+  1,043,215 with substance counts (was 249,894). 1,191 s.
+- **CV run (2026-10-09 08:15 IST):** `busypersonn/casmi26-b3` (GPU T4), grid `b3` = v3 (ranker.txt, gate 0.75,
+  4 analog + 4 fp) + mu {0, 0.1, 0.25, 0.5, 1, 2} on z(log1p(n_pmid) + log1p(n_sid)); code: `candidates.with_pop`,
+  env `CASMI_POP` in validate/predict, `python kaggle_b2/make.py 3`. CV over-rates popularity: pick a small mu.
 - **Next:** score += mu x z(log1p(n_sid) + log1p(n_pmid)) for pool candidates; CV mu {0.1, 0.15, 0.25} on top of B2;
   submit the best on the user's word.
 

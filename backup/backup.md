@@ -29,3 +29,4 @@ v1B p2 0.524 -> 0.225, v2 p2 0.565 -> 0.250, v3 p2 0.657 -> 0.323 (slope ~0.75 L
 | 10 | `kaggle_v18/variants.py e2` | 2026-10-08 | V18 + tighter promotion (S > 6.5, pop >= 6, margin > 400); not prize-eligible | not CV-able | 0.430 | casmi26-v18-e2 v1 |
 | 11 | `kaggle_v18/variants.py e3` | 2026-10-08 | V18 + non-promoted PubChem always in slots 2/4/6/8/10; not prize-eligible | not CV-able | 0.426 | casmi26-v18-e3 v1 |
 | 12 | `kaggle_v18/variants.py e1-1` | 2026-10-08 | E1.1: V18 + promotion looser than E1 (S > 5.0, pop >= 3, margin > 100); not prize-eligible | not CV-able | 0.433 | casmi26-v18-e1-1 v1 |
+| 13 | git `B2: submission package` (kaggle_b2/make.py submit) | 2026-10-08 | own pipeline: ranker v2 (5 seeds) + lib10 gate 0.9 + 4 analog + 4 fp; prize-eligible; worse than v3 | 0.690 / 0.694 / - | 0.305 | busypersonn/casmi26-b2-submit v1 |
