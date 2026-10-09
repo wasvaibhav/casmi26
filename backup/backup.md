@@ -32,3 +32,4 @@ v1B p2 0.524 -> 0.225, v2 p2 0.565 -> 0.250, v3 p2 0.657 -> 0.323 (slope ~0.75 L
 | 13 | git `B2: submission package` (kaggle_b2/make.py submit) | 2026-10-08 | own pipeline: ranker v2 (5 seeds) + lib10 gate 0.9 + 4 analog + 4 fp; prize-eligible; worse than v3 | 0.690 / 0.694 / - | 0.305 | busypersonn/casmi26-b2-submit v1 |
 | 14 | `kaggle_v18/variants.py e1-2` | 2026-10-09 | E1 + pool popularity mu 0.15 -> 0.25; not prize-eligible | not CV-able | 0.425 | casmi26-v18-e1-2 v1 |
 | 15 | `kaggle_v18/variants.py e1-3` | 2026-10-09 | E1 + engine-2 fusion weight 0.6 -> 0.8; not prize-eligible | not CV-able | 0.431 | casmi26-v18-e1-3 v1 |
+| 16 | `kaggle_v18/variants.py e1-4` | 2026-10-09 | E1 + PubChem shortlist POP_UNION 200 -> 500 (ran on busypersonn); not prize-eligible | not CV-able | 0.439 | busypersonn/casmi26-v18-e1-4 v1 |
