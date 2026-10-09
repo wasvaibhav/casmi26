@@ -32,6 +32,8 @@ Read this before writing a notebook cell; check the list before every push and s
 10. **Wheels must match the Python tag** (`cp312` vs `cp313`); pick them by `f"cp{sys.version_info.major}{sys.version_info.minor}"`.
 11. **Always `glob(..., recursive=True)`** under `/kaggle/input`: datasets mount at `/kaggle/input/<slug>/` or
     `/kaggle/input/datasets/<owner>/<slug>/` depending on the layout.
+11b. **Find an input by a file only that input has.** B3 v1 failed because B1's output was located by
+    `ranker_s0.txt`, which a later dataset version also contained; `find()` took the wrong folder.
 12. **Two packages with the same name** (our `casmi` and Ahmed's `casmi`) must run in separate processes (A2 cell).
 13. Internet off, everything offline; total runtime under 9 h (aim under 6 h); give slow optional stages a timeout
     and a fallback so the submission is never lost.

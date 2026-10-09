@@ -33,7 +33,8 @@ def run(*args, env=None):
 py = f'cp{sys.version_info.major}{sys.version_info.minor}'
 subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--no-deps', '--no-index',
                 find(f'rdkit-2026.3.3-{py}-*.whl'), find(f'ms_entropy-1.5.2-{py}-*.whl')], check=True)
-raw, assets, b1 = (os.path.dirname(find(p)) for p in ('train.parquet', 'candidates.parquet', 'ranker_s0.txt'))
+# B1's output is found by fp_model_rk2.pt: ranker_s*.txt also sit in casmi26-assets (since B2), which broke B3 v1
+raw, assets, b1 = (os.path.dirname(find(p)) for p in ('train.parquet', 'candidates.parquet', 'fp_model_rk2.pt'))
 for d in ('data/raw', 'data/processed', 'out'):
     os.makedirs(f'{W}/{d}', exist_ok=True)
 links = [(f'{raw}/train.parquet', 'data/raw/train.parquet'), (f'{assets}/candidates.parquet', 'data/processed/candidates.parquet'),
