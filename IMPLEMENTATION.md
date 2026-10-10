@@ -336,6 +336,10 @@ Logs are saved with `python logs/fetch.py <owner/kernel> ...` into `logs/<slug>.
 | **E1.8** | vaibhavsinghkaira | E1 + base list TOPN 60 -> 100 | running |
 | E1.9 | vaibhavsinghkaira | E1 + LIB_TAU 0.9 -> 0.95 (PubChem merge also for lib_max 0.90-0.95) | built, push after E1.7/E1.8 (2-GPU limit) |
 Submissions: 5 per day for the team; 2026-10-10 starts with the 4 already-checked ones (B3 x2, E1.5, E1.6).
+**2026-10-10 08:55 IST:** logs of B3.1, B3.2 (`drop PCL-only False`, popularity attached), E1.7, E1.8 OK and saved.
+Submitted (5/5): B3 mu 0.25 (57029556), B3 mu 1.0 (57029562), B3.1 (57029564) from **busypersonn**; E1.5 (57029566),
+E1.6 (57029568) from **vaibhavsinghkaira** (public inputs). E1.9 pushed on vaibhavsinghkaira. Left for 2026-10-11:
+B3.2, E1.7, E1.8, E1.9.
 
 ---
 
