@@ -44,6 +44,60 @@ VARIANTS.update({
     "e1-9": E1 + [("LIB_TAU, REL_TH = 0.9, 600.0", "LIB_TAU, REL_TH = 0.95, 600.0")],
 })
 
+# E1.10 = E1 + PubChem join: the top PubChem proposals enter engine 1 as ordinary candidates and the ranker places them
+# (idea + pc_join.py from huseyinemreaksoy's public 0.420 notebook, Apache-2.0; +0.011 there). V18's promotion/merge
+# stay. Gate lib_max < 0.7 on the scoring rerun only, so the commit run exercises the join on every smoke molecule.
+PC_JOIN = (ROOT / "reference" / "pub_casmi26-v4n-fusion-pubchem-on-public-0-421" / "pc_join.py").read_text(encoding="utf-8")
+ENGINE_READY = "print('engine ready; ranker features', len(RK_FEATS), 'boosters', len(RK_B), f'{time.time()-T0:.0f}s')"
+JOIN_SETUP = f"""
+# E1.10: PubChem join setup
+open('/kaggle/working/pc_join.py', 'w').write({PC_JOIN!r})
+sys.path.insert(0, '/kaggle/working')
+import pc_join
+from casmi import frag as fragmod
+pc_join.install(E, V, 'first')
+JOIN_N, JOIN_MAX_LIB = 25, 0.7
+JOIN_STATS = dict(rows=0, mols=0, fail=0)
+print('PC JOIN installed: N', JOIN_N, 'max lib', JOIN_MAX_LIB, '| gate on rerun only:', IS_RERUN)
+"""
+RUN = "            C, X, F, names, info = V.run(spectra, target)\n"
+JOIN_RUN = """            _recs, _out = [], {}
+            try:
+                _p = PC.get(mid) or PC.get(str(mid))
+                if _p and _p.get('pc') and (not IS_RERUN or pc_join.library_max(E, spectra, target) < JOIN_MAX_LIB):
+                    _n = min(JOIN_N, len(_p['pc']))
+                    _recs = pc_join.build_records(_p['pc'][:_n], _p['pc_keys'][:_n], chem, fragmod, P.bits)
+                    _recs = [r for r in _recs if abs(r['mass'] - target) <= target * 30e-6]
+            except Exception as _e:
+                if not IS_RERUN:
+                    raise
+                print('PC JOIN FAILED -> no injection', mid, repr(_e)); _recs = []; JOIN_STATS['fail'] += 1
+            pc_join.set_injection(E, _recs)
+            try:
+                C, X, F, names, info = V.run(spectra, target)
+            except Exception as _e:
+                if not _recs or not IS_RERUN:
+                    raise
+                print('JOINED RUN FAILED -> run without injection', mid, repr(_e)); JOIN_STATS['fail'] += 1
+                pc_join.set_injection(E, []); C, X, F, names, info = V.run(spectra, target)
+            _inj = pc_join.injected_info(E)
+            _out = {len(C.pid) - len(_inj) + t: d['pc_smiles'] for t, d in enumerate(_inj)}   # keep PubChem's SMILES
+            JOIN_STATS['rows'] += len(_inj); JOIN_STATS['mols'] += int(len(_inj) > 0)
+            pc_join.set_injection(E, [])
+            if (gi + 1) % 50 == 0:                                # per-SMILES caches of injected rows grow per molecule
+                for _fm, _c in (('fragnet', '_GEN'), ('frag2', '_GF'), ('frag2', '_GC')):
+                    if _fm in V.mods and hasattr(V.mods[_fm], _c):
+                        getattr(V.mods[_fm], _c).clear()
+"""
+APPEND = "seen.add(k); smis.append(C.smiles[i]);"
+DONE = "print('errors', n_err, '| popularity re-ranked lists', n_pp)"
+VARIANTS["e1-10"] = E1 + [
+    (ENGINE_READY, ENGINE_READY + "\n" + JOIN_SETUP),
+    (RUN, JOIN_RUN),
+    (APPEND, "seen.add(k); smis.append(_out.get(int(i), C.smiles[i]));"),
+    (DONE, DONE + "\nprint('PC JOIN', JOIN_STATS, '(rows = injected candidates, mols = molecules with >= 1)')"),
+]
+
 
 def build(name):
     nb = json.loads(next(BASE.glob("*.ipynb")).read_text(encoding="utf-8"))

@@ -340,6 +340,13 @@ Submissions: 5 per day for the team; 2026-10-10 starts with the 4 already-checke
 Submitted (5/5): B3 mu 0.25 (57029556), B3 mu 1.0 (57029562), B3.1 (57029564) from **busypersonn**; E1.5 (57029566),
 E1.6 (57029568) from **vaibhavsinghkaira** (public inputs). E1.9 pushed on vaibhavsinghkaira. Left for 2026-10-11:
 B3.2, E1.7, E1.8, E1.9.
+**E1.10 = E1 + PubChem join** (pushed 2026-10-10 ~09:40 IST on vaibhavsinghkaira): `pc_join.py` (extracted from the
+public 0.420 notebook, Apache-2.0, saved in reference/) wraps engine 1 (`install(E, V, 'first')`); per molecule the
+top 25 of V18's PubChem list are injected as ordinary candidates (`build_records` with Ahmed's `chem`/`frag`,
++-30 ppm) and the public ranker places them; gate lib_max < 0.7 on the rerun only (commit run injects on every smoke
+molecule so bugs show); any failure -> that molecule without injection; injected rows keep PubChem's SMILES so the
+promotion's dedupe works; per-SMILES caches cleared every 50 molecules. V18's promotion/merge unchanged. Log line
+`PC JOIN {rows, mols, fail}` must show injections before submitting.
 
 ---
 
