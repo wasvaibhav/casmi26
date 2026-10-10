@@ -52,6 +52,8 @@ GRIDS = {  # results of every grid run so far: IMPLEMENTATION.md
             for r, l, t, a in product((0.5, 1), (10, 20), (0.6, 0.75, 0.9), (0, 2, 4))},
     # B3: v3 (LB 0.323; B2's ranker v2 scored lower, 0.305) + PubChem popularity mu * z(log1p(n_pmid) + log1p(n_sid))
     "b3": {f"v3 + pop mu {m}": {**R, "w_analog": 4, "w_fp": 4, "mu": m} for m in (0, 0.1, 0.25, 0.5, 1.0, 2.0)},
+    # B4: best B3 (mu 0.25, LB 0.348) scored on the PubChem views (env CASMI_PUBCHEM_STORE adds p1+pc, p2+pc, p2 pc)
+    "b4": {f"B3 mu {m}": {**R, "w_analog": 4, "w_fp": 4, "mu": m} for m in (0, 0.25, 0.5)},
 }
 
 
@@ -98,6 +100,18 @@ def main():
              "p2": (lh2, an2, cands[~in_val | cands.in_coconut | cands.in_pcl]),
              "p3": (lh2, an2, cands[~in_val]),
              "p2 noPCL": (lh2, an2, cands[~pcl_only & (~in_val | cands.in_coconut)])}
+    if os.environ.get("CASMI_PUBCHEM_STORE"):  # B4: PubChem extras (truths allowed in them) for three more views
+        from casmi import fingerprint, pubchem
+        from casmi.predict import consensus_mass
+        fp_cv = fingerprint.predict_all(arg("model", "data/processed/fp_model_rk.pt").split(","), q)
+        extra = pubchem.extras(os.environ["CASMI_PUBCHEM_STORE"], consensus_mass(q), fp_cv,
+                               exclude=set(cands.inchikey14[~in_val]), k_pop=int(os.environ.get("CASMI_PC_KPOP", "50")),
+                               k_fp=int(os.environ.get("CASMI_PC_KFP", "50")))
+        found = extra.inchikey14.isin(val)
+        print(f"PubChem extras {len(extra):,}; val truths among them: {int(found.sum())} of {len(val)}", flush=True)
+        views["p1+pc"] = (lib_hits, analogs, pubchem.extend(cands, extra))           # do extras hurt class 1?
+        views["p2+pc"] = (lh2, an2, pubchem.extend(views["p2"][2], extra))           # ... or class 2?
+        views["p2 pc"] = (lh2, an2, pubchem.extend(cands[~in_val], extra))           # truth only reachable via PubChem
     tables = {}
     for v, a in views.items():
         path = CACHE / f"cv_table_{v.replace(' ', '_')}.parquet"

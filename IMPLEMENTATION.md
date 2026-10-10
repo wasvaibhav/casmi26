@@ -368,6 +368,23 @@ end on 3,000-line samples of the real FTP files. B3.3 (mu 0.1) pushed; B3.4 (mu 
 vaibhavsinghkaira; B3.5 (mu 0.25 + lib_tau 0.6) and B3.6 (mu 0.25 + w_lib 20) on busypersonn. Submission order
 after 2026-10-11's five: E1.10.x by E1.10's score, then B3.5/B3.6, then E1.7/E1.8.
 
+## B4 step 2: our PubChem channel (2026-10-10 night) -> built, waiting for Vipin's GPU slots
+- **Design (minimal code):** `casmi/pubchem.py` -> per molecule every store row within +-10 ppm of the consensus mass,
+  minus pool structures, pre-filtered to the 50 most documented (log1p SID + log1p PMID) + 50 best fingerprint fits
+  (Tanimoto to the predicted fingerprint; windows > 20,000 rows are cut to the 20,000 most documented first). The
+  rows are **appended to the candidate DB** (`pubchem.extend`, pool row wins a key clash, mass-sorted), so library,
+  analog, MetFrag-lite, fingerprint, ranker and popularity score them like pool candidates: PubChem-only answers can now
+  reach rank 1 (the lesson of V18). Known bias: ranker v3 has `in_coconut` as a feature, extras are 0.
+- **predict.py:** env `CASMI_PUBCHEM_STORE` (+ `CASMI_PC_KPOP`, `CASMI_PC_KFP`); fingerprint predicted once and reused;
+  log line `B4 HEALTH | PubChem extras at rank 1: x of 400 | in the lists: y`.
+- **validate.py:** with `CASMI_PUBCHEM_STORE`, three more views: p1+pc, p2+pc (do extras hurt?) and **p2 pc** (truth
+  removed from the pool, only reachable via PubChem); grid `b4` = B3 mu {0, 0.25, 0.5}. Prints how many CV truths the
+  pre-filter kept.
+- **Tests:** `tests/test_pubchem.py` (window, pool exclusion, popularity + fingerprint pick, extend order); all pass.
+- **Kaggle:** `busypersonn/casmi26-b4` (CV) and `busypersonn/casmi26-b4-1` (submit: B3 mu 0.25 + extras), built by
+  `python kaggle_b2/make.py 4 b4-1`; assets dataset updated with pubchem.py first. Both wait for B3.5/B3.6 to free
+  Vipin's two GPU slots.
+
 ---
 
 ## Template for the next entry

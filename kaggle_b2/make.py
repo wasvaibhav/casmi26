@@ -68,8 +68,15 @@ run('casmi.validate', '--fresh', '--grid=b3', '--model=data/processed/fp_model_r
     env={'CASMI_POP': 'data/processed/pubchem_pop.parquet'})
 print(f'B3 done in {time.time() - T0:.0f}s')
 ''',
+    "4": '''# B4: best B3 + PubChem extras from our store; views p1+pc / p2+pc / p2 pc (truth only in PubChem).
+store = os.path.dirname(find('store/part-00.parquet'))
+run('casmi.validate', '--fresh', '--grid=b4', '--model=data/processed/fp_model_rk2.pt', '--ranker=data/processed/ranker.txt',
+    env={'CASMI_POP': 'data/processed/pubchem_pop.parquet', 'CASMI_PUBCHEM_STORE': store})
+print(f'B4 CV done in {time.time() - T0:.0f}s')
+''',
 }
-SOURCES = {"3": ["busypersonn/casmi26-train", "busypersonn/casmi26-b3-pop"]}
+SOURCES = {"3": ["busypersonn/casmi26-train", "busypersonn/casmi26-b3-pop"],
+           "4": ["busypersonn/casmi26-train", "busypersonn/casmi26-b3-pop", "busypersonn/casmi26-b4-store"]}
 
 
 def cell(cid, src):
@@ -87,14 +94,14 @@ def build(plan):
     nb = {"cells": [cell("code", embed), cell("setup", SETUP), cell("run", RUN[plan])],
           "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                        "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
-    name = "casmi26-b3" if plan == "3" else f"casmi26-b2{plan}"
+    name = f"casmi26-b{plan}" if plan in ("3", "4") else f"casmi26-b2{plan}"
     meta = {"id": f"busypersonn/{name}", "title": name, "code_file": f"{name}.ipynb",
             "language": "python", "kernel_type": "notebook", "is_private": True, "enable_gpu": True,
             "machine_shape": "NvidiaTeslaT4",  # user's call (2026-10-08): run B2 on Vipin's GPUs
             "enable_internet": False, "competition_sources": ["enveda-CASMI26-molecule-id-mass-spectra"],
             "dataset_sources": ["busypersonn/casmi26-assets", "metric/rdkit-2026-3-3-wheel"],
             "kernel_sources": SOURCES.get(plan, ["busypersonn/casmi26-train"])}
-    out = ROOT / "data" / "kaggle" / ("b3" if plan == "3" else f"b2_{plan}")
+    out = ROOT / "data" / "kaggle" / (f"b{plan}" if plan in ("3", "4") else f"b2_{plan}")
     out.mkdir(parents=True, exist_ok=True)
     (out / meta["code_file"]).write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
@@ -125,6 +132,11 @@ SUBMITS = {
                    "os.environ['CASMI_POP'] = find('pubchem_pop.parquet')\n",
                    ["busypersonn/casmi26-b3-pop"]) for i, w in ((5, '{"mu": 0.25, "lib_tau": 0.6}'),
                                                                 (6, '{"mu": 0.25, "w_lib": 20}'))},
+    # B4.1: best B3 (mu 0.25) + PubChem extras (50 most documented + 50 best fingerprint fits per molecule)
+    "b4-1": ("os.environ['CASMI_WEIGHTS'] = '{\"mu\": 0.25}'\n"
+             "os.environ['CASMI_POP'] = find('pubchem_pop.parquet')\n"
+             "os.environ['CASMI_PUBCHEM_STORE'] = os.path.dirname(find('store/part-00.parquet'))\n",
+             ["busypersonn/casmi26-b3-pop", "busypersonn/casmi26-b4-store"]),
 }
 
 

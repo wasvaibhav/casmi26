@@ -143,18 +143,26 @@ if __name__ == "__main__":
         cands = with_pop(cands, os.environ["CASMI_POP"])
         print("popularity from", os.environ["CASMI_POP"], flush=True)
     test = pd.read_parquet(f"{raw}/test.parquet")
+    assets = os.path.dirname(sys.argv[2] if len(sys.argv) > 2 else "data/processed/candidates.parquet")
+    fp_paths, fp_pred = [os.path.join(assets, f) for f in FP_MODELS], None
+    if os.environ.get("CASMI_PUBCHEM_STORE"):  # B4: PubChem-only candidates join the candidate DB
+        from casmi import fingerprint, pubchem
+        fp_pred = fingerprint.predict_all(fp_paths, test)
+        extra = pubchem.extras(os.environ["CASMI_PUBCHEM_STORE"], consensus_mass(test), fp_pred,
+                               exclude=set(cands.inchikey14), k_pop=int(os.environ.get("CASMI_PC_KPOP", "50")),
+                               k_fp=int(os.environ.get("CASMI_PC_KFP", "50")))
+        cands = pubchem.extend(cands, extra)
+        print(f"PubChem extras {len(extra):,} for {test.molecule_id.nunique()} molecules ({time.time() - t0:.0f}s)", flush=True)
     lib = library.read_near(f"{raw}/train.parquet", test, columns=library.COLS)
     reps = analog.read_rows(f"{raw}/train.parquet", analog.pick_reps(f"{raw}/train.parquet"), library.COLS)
     print(f"library {len(lib):,} spectra, reps {len(reps):,} ({time.time() - t0:.0f}s)", flush=True)
     lib_hits, analogs = channels(test, lib, reps)
     print(f"channels done ({time.time() - t0:.0f}s)", flush=True)
     t = candidate_table(test, lib_hits, analogs, cands)
-    assets = os.path.dirname(sys.argv[2] if len(sys.argv) > 2 else "data/processed/candidates.parquet")
     if weights.get("w_fp"):
-        paths = [os.path.join(assets, f) for f in FP_MODELS]
-        assert all(map(os.path.exists, paths)), f"w_fp set but missing one of {paths}"
+        assert all(map(os.path.exists, fp_paths)), f"w_fp set but missing one of {fp_paths}"
         from casmi import fingerprint
-        t = add_fp(t, fingerprint.predict_all(paths, test))
+        t = add_fp(t, fp_pred if fp_pred is not None else fingerprint.predict_all(fp_paths, test))
         print(f"fingerprint channel added from {FP_MODELS} ({time.time() - t0:.0f}s)", flush=True)
     if weights.get("w_rk"):
         rankers = os.environ.get("CASMI_RANKERS", ",".join(RANKER_MODELS)).split(",")  # e.g. ranker_s0.txt,...,ranker_s4.txt
@@ -166,5 +174,9 @@ if __name__ == "__main__":
     sub = submission(t, test.molecule_id.unique(), **weights)
     validate(sub)
     assert set(sub.molecule_id) == set(test.molecule_id)
+    if fp_pred is not None and os.environ.get("CASMI_PUBCHEM_STORE"):  # B4 health: did PubChem rows reach the lists?
+        ex, lists = set(extra.smiles), sub.smiles.str.split(";")
+        print(f"B4 HEALTH | PubChem extras at rank 1: {int(lists.str[0].isin(ex).sum())} of {len(sub)} molecules | "
+              f"in the lists: {int(lists.map(lambda l: sum(s in ex for s in l)).sum())} entries", flush=True)
     sub.to_csv("submission.csv", index=False)
     print(f"wrote submission.csv: {len(sub)} molecules ({time.time() - t0:.0f}s)")
