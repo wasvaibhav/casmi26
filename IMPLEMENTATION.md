@@ -361,6 +361,9 @@ end on 3,000-line samples of the real FTP files. B3.3 (mu 0.1) pushed; B3.4 (mu 
   `ArrowInvalid: offset overflow` concatenating SMILES (plain `string` = 32-bit offsets, > 2 GB). **v2:** `large_string`
   everywhere, and the table is no longer `.filter()`ed (shards take only valid row indices, no full copy). Re-tested
   locally; pushed 18:10 IST. B3.3 log OK (mu 0.1); B3.4 (mu 0.5) pushed.
+- **Store v2 COMPLETE (516 s):** 113,659,718 PubChem structures (150-1200 Da, neutral organic), 2,472,125 with
+  PubMed links, table 14.4 GB in memory, 12 mass-sorted zstd shards (`busypersonn/casmi26-b4-store` output `store/`).
+  B3.4 log OK (mu 0.5). Next: B4 step 2 = the PubChem channel in `casmi/` (window, pre-filter, fp score, join).
 
 ---
 
