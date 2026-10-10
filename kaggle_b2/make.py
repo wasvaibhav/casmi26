@@ -116,6 +116,10 @@ SUBMITS = {
     **{f"b3-{i}": (f"os.environ['CASMI_WEIGHTS'] = '{{\"mu\": {m}}}'\nos.environ['CASMI_KEEP_PCL'] = '1'\n"
                    "os.environ['CASMI_POP'] = find('pubchem_pop.parquet')\n",
                    ["busypersonn/casmi26-b3-pop"]) for i, m in ((1, 1.0), (2, 0.25))},
+    # B3.3 / B3.4: around the best mu (0.25 -> LB 0.348; 1.0 -> 0.314)
+    **{f"b3-{i}": (f"os.environ['CASMI_WEIGHTS'] = '{{\"mu\": {m}}}'\n"
+                   "os.environ['CASMI_POP'] = find('pubchem_pop.parquet')\n",
+                   ["busypersonn/casmi26-b3-pop"]) for i, m in ((3, 0.1), (4, 0.5))},
 }
 
 
