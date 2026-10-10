@@ -357,6 +357,10 @@ internet on): CID-Mass (formula + monoisotopic mass, no RDKit) -> 150-1200 Da ne
 popularity = distinct (CID, SID) / (CID, PMID) pairs (B3's definition); SMILES + InChIKey14 aligned by CID; Arrow
 buffers (Python strings for ~110M rows would not fit); mass-sorted zstd shards of 10M rows. Tested locally end to
 end on 3,000-line samples of the real FTP files. B3.3 (mu 0.1) pushed; B3.4 (mu 0.5) built, waits for a slot.
+- **Store v1 ERROR** (after 115 s): CID-Mass kept 113,659,719 CIDs; SID counts 124.7M CIDs, PMID 2.59M CIDs; then
+  `ArrowInvalid: offset overflow` concatenating SMILES (plain `string` = 32-bit offsets, > 2 GB). **v2:** `large_string`
+  everywhere, and the table is no longer `.filter()`ed (shards take only valid row indices, no full copy). Re-tested
+  locally; pushed 18:10 IST. B3.3 log OK (mu 0.1); B3.4 (mu 0.5) pushed.
 
 ---
 

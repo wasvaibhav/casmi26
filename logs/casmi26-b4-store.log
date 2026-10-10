@@ -1,0 +1,23 @@
+[{"stream_name":"stdout","time":46.812167178,"data":"[    44s] CID-Mass: 124,717,116 rows; kept 113,659,719 CIDs (150-1200 Da, neutral organic)\n"}
+,{"stream_name":"stdout","time":107.138537076,"data":"[   104s] CID-SID.gz: 124,717,112 CIDs with \u003e= 1\n"}
+,{"stream_name":"stdout","time":117.847463471,"data":"[   115s] CID-PMID.gz: 2,590,686 CIDs with \u003e= 1\n"}
+,{"stream_name":"stderr","time":157.28044677,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stderr","time":157.281014294,"data":"  File \"/kaggle/src/script.py\", line 98, in \u003cmodule\u003e\n"}
+,{"stream_name":"stderr","time":157.28103528,"data":"    smiles, ok_s = aligned(\"CID-SMILES.gz\", [\"cid\", \"smiles\"], \"smiles\")\n"}
+,{"stream_name":"stderr","time":157.281040793,"data":"                   ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":157.281045742,"data":"  File \"/kaggle/src/script.py\", line 89, in aligned\n"}
+,{"stream_name":"stderr","time":157.281050227,"data":"    c = np.concatenate(cs); v = pa.chunked_array(vs).combine_chunks()\n"}
+,{"stream_name":"stderr","time":157.281055297,"data":"                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\n"}
+,{"stream_name":"stderr","time":157.281059653,"data":"  File \"pyarrow/table.pxi\", line 780, in pyarrow.lib.ChunkedArray.combine_chunks\n"}
+,{"stream_name":"stderr","time":157.281064485,"data":"  File \"pyarrow/array.pxi\", line 5017, in pyarrow.lib.concat_arrays\n"}
+,{"stream_name":"stderr","time":157.281069223,"data":"  File \"pyarrow/error.pxi\", line 155, in pyarrow.lib.pyarrow_internal_check_status\n"}
+,{"stream_name":"stderr","time":157.281073705,"data":"  File \"pyarrow/error.pxi\", line 92, in pyarrow.lib.check_status\n"}
+,{"stream_name":"stderr","time":157.281078334,"data":"    raise convert_status(status)\n"}
+,{"stream_name":"stderr","time":157.281082818,"data":"pyarrow.lib.ArrowInvalid: offset overflow while concatenating arrays, consider casting input from `string` to `large_string` first.\n"}
+,{"stream_name":"stderr","time":160.802521755,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":160.802550669,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":161.313526627,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":161.313552363,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":163.604210755,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":165.021004879,"data":"[NbConvertApp] Writing 305814 bytes to __results__.html\n"}
+]

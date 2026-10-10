@@ -4,8 +4,8 @@
 
 Output /kaggle/working/store/part-*.parquet, sorted by monoisotopic mass, 150-1,200 Da, neutral organic formulas:
   cid, mass, formula, inchikey14, smiles, n_sid (substance records), n_pmid (PubMed links)
-CID-Mass gives formula + monoisotopic mass (no RDKit pass over 120M molecules). Strings stay in Arrow buffers
-(Python str objects for ~110M rows would not fit in RAM). Popularity = distinct (CID, SID) / (CID, PMID) pairs, the
+CID-Mass gives formula + monoisotopic mass (no RDKit pass over 120M molecules). Strings stay in Arrow large_string
+buffers (v1 failed: plain `string` has 32-bit offsets and ~110M SMILES exceed 2 GB; Python str objects would not fit in RAM). Popularity = distinct (CID, SID) / (CID, PMID) pairs, the
 same definition as B3's pubchem_pop.parquet (LB 0.348).
 """
 import gzip
@@ -41,7 +41,7 @@ def batches(name, names, keep, types):
 # 1. CIDs to keep: monoisotopic mass 150-1200, neutral organic formula containing carbon
 cid_parts, form_parts, mass_parts, n = [], [], [], 0
 for b in batches("CID-Mass.gz", ["cid", "formula", "mono", "exact"], ["cid", "formula", "mono"],
-                 {"cid": pa.int64(), "formula": pa.string(), "mono": pa.float64()}):
+                 {"cid": pa.int64(), "formula": pa.large_string(), "mono": pa.float64()}):
     n += b.num_rows
     f, m = b.column("formula"), b.column("mono")
     ok = pc.and_(pc.and_(pc.greater_equal(m, 150.0), pc.less_equal(m, 1200.0)),
@@ -79,7 +79,7 @@ n_pmid = counts("CID-PMID.gz")[cid]
 def aligned(name, names, col, first14=False):
     keep_mask = np.zeros(size, bool); keep_mask[cid] = True
     cs, vs = [], []
-    for b in batches(name, names, ["cid", col], {"cid": pa.int64(), col: pa.string()}):
+    for b in batches(name, names, ["cid", col], {"cid": pa.int64(), col: pa.large_string()}):
         c = b.column("cid").to_numpy()
         m = (c < size) & keep_mask[np.minimum(c, size - 1)]
         t = b.filter(pa.array(m))
@@ -99,14 +99,15 @@ smiles, ok_s = aligned("CID-SMILES.gz", ["cid", "smiles"], "smiles")
 ik14, ok_k = aligned("CID-InChI-Key.gz", ["cid", "inchi", "inchikey"], "inchikey", first14=True)
 ok = ok_s & ok_k
 table = pa.table({"cid": cid, "mass": mass, "formula": formula, "inchikey14": ik14, "smiles": smiles,
-                  "n_sid": n_sid, "n_pmid": n_pmid}).filter(pa.array(ok))
+                  "n_sid": n_sid, "n_pmid": n_pmid})                 # no .filter(): that would copy every column
 del smiles, ik14, formula
+log(f"table built: {table.num_rows:,} rows, {table.nbytes / 1e9:.1f} GB")
 
-# 4. mass-sorted shards of 10M rows, one take at a time (keeps peak memory low)
-order = np.argsort(table.column("mass").to_numpy(), kind="stable")
+# 4. mass-sorted shards of 10M valid rows, one take at a time (keeps peak memory low)
+valid = np.flatnonzero(ok)
+order = valid[np.argsort(mass[valid], kind="stable")]
 for i, s in enumerate(range(0, len(order), 10_000_000)):
     pq.write_table(table.take(pa.array(order[s:s + 10_000_000])), OUT / f"part-{i:02d}.parquet", compression="zstd")
-m = table.column("mass").to_numpy()
-log(f"HEALTH | store rows {table.num_rows:,} | with PubMed {int((table.column('n_pmid').to_numpy() > 0).sum()):,}"
-    f" | mass {m.min():.1f}-{m.max():.1f} | shards {len(list(OUT.glob('part-*.parquet')))}")
-assert table.num_rows > 50_000_000, "store too small: check the FTP files"
+log(f"HEALTH | store rows {len(order):,} | with PubMed {int((n_pmid[valid] > 0).sum()):,}"
+    f" | mass {mass[valid].min():.1f}-{mass[valid].max():.1f} | shards {len(list(OUT.glob('part-*.parquet')))}")
+assert len(order) > 50_000_000, "store too small: check the FTP files"
