@@ -347,6 +347,10 @@ top 25 of V18's PubChem list are injected as ordinary candidates (`build_records
 molecule so bugs show); any failure -> that molecule without injection; injected rows keep PubChem's SMILES so the
 promotion's dedupe works; per-SMILES caches cleared every 50 molecules. V18's promotion/merge unchanged. Log line
 `PC JOIN {rows, mols, fail}` must show injections before submitting.
+**Results 2026-10-10 15:35 IST:** B3 mu 0.25 **0.348** (new best prize-eligible, v3 0.323), B3 mu 1.0 0.314, B3.1
+(mu 1.0 + keep PCL) 0.316, E1.5 0.428, E1.6 0.434 (E1 0.439 stays best). E1.9 and E1.10 logs OK; E1.10
+`PC JOIN {'rows': 300, 'mols': 12, 'fail': 0}`. Leaderboard: our rank **34 / 2,956** (1st 0.484, 50th 0.438).
+Next (2026-10-11): E1.10, E1.9, E1.7, E1.8 from vaibhavsinghkaira; B3.2 (mu 0.25 + keep PCL) from busypersonn.
 
 ---
 
