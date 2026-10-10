@@ -98,6 +98,10 @@ VARIANTS["e1-10"] = E1 + [
     (DONE, DONE + "\nprint('PC JOIN', JOIN_STATS, '(rows = injected candidates, mols = molecules with >= 1)')"),
 ]
 
+# E1.10.x = follow-ups of E1.10 (named after it): join for more molecules / fewer injected candidates
+VARIANTS["e1-10-1"] = VARIANTS["e1-10"] + [("JOIN_N, JOIN_MAX_LIB = 25, 0.7", "JOIN_N, JOIN_MAX_LIB = 25, 0.9")]
+VARIANTS["e1-10-2"] = VARIANTS["e1-10"] + [("JOIN_N, JOIN_MAX_LIB = 25, 0.7", "JOIN_N, JOIN_MAX_LIB = 10, 0.7")]
+
 
 def build(name):
     nb = json.loads(next(BASE.glob("*.ipynb")).read_text(encoding="utf-8"))

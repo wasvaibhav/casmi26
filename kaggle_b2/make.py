@@ -120,6 +120,11 @@ SUBMITS = {
     **{f"b3-{i}": (f"os.environ['CASMI_WEIGHTS'] = '{{\"mu\": {m}}}'\n"
                    "os.environ['CASMI_POP'] = find('pubchem_pop.parquet')\n",
                    ["busypersonn/casmi26-b3-pop"]) for i, m in ((3, 0.1), (4, 0.5))},
+    # B3.5 / B3.6: best B3 (mu 0.25, LB 0.348) with more library protection (B2 lesson): gate 0.6 / library weight 20
+    **{f"b3-{i}": (f"os.environ['CASMI_WEIGHTS'] = '{w}'\n"
+                   "os.environ['CASMI_POP'] = find('pubchem_pop.parquet')\n",
+                   ["busypersonn/casmi26-b3-pop"]) for i, w in ((5, '{"mu": 0.25, "lib_tau": 0.6}'),
+                                                                (6, '{"mu": 0.25, "w_lib": 20}'))},
 }
 
 
