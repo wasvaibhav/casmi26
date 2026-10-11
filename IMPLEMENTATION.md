@@ -384,6 +384,10 @@ after 2026-10-11's five: E1.10.x by E1.10's score, then B3.5/B3.6, then E1.7/E1.
 - **Kaggle:** `busypersonn/casmi26-b4` (CV) and `busypersonn/casmi26-b4-1` (submit: B3 mu 0.25 + extras), built by
   `python kaggle_b2/make.py 4 b4-1`; assets dataset updated with pubchem.py first. Both wait for B3.5/B3.6 to free
   Vipin's two GPU slots.
+- **2026-10-11 09:10 IST:** backlog logs OK (B3.5, B3.6; E1.10.1 join rows 300, E1.10.2 rows 120, 0 fail). B4 CV
+  (`casmi26-b4`) and B4.1 pushed on Vipin's GPU. Submitted 4: B3.3 (mu 0.1), B3.4 (mu 0.5), B3.5 (mu 0.25 + gate
+  0.6) from busypersonn; **E1.10 (join)** from vaibhavsinghkaira. Last slot kept for B4.1 after its log check.
+  Waiting: E1.9, E1.10.1, E1.10.2, B3.2, B3.6, E1.7, E1.8.
 
 ---
 

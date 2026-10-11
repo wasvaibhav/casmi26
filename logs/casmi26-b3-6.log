@@ -1,0 +1,54 @@
+[{"stream_name":"stderr","time":7.910696717,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.910744844,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.910750205,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.910753859,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.572802572,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.572831124,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.572836573,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.572840877,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":15.437752455,"data":"weights {'w_lib': 20, 'lib_tau': 0.75, 'w_analog': 4.0, 'w_fp': 4.0, 'w_rk': 1.0, 'w_frag': 0.0, 'mu': 0.25} | drop PCL-only True\n"}
+,{"stream_name":"stdout","time":15.640301105,"data":"weights {'w_lib': 20, 'lib_tau': 0.75, 'w_analog': 4.0, 'w_fp': 4.0, 'w_rk': 1.0, 'w_frag': 0.0, 'mu': 0.25} | drop PCL-only True\n"}
+,{"stream_name":"stdout","time":18.884297221,"data":"popularity from /kaggle/input/notebooks/busypersonn/casmi26-b3-pop/pubchem_pop.parquet\n"}
+,{"stream_name":"stdout","time":19.086556318,"data":"popularity from /kaggle/input/notebooks/busypersonn/casmi26-b3-pop/pubchem_pop.parquet\n"}
+,{"stream_name":"stdout","time":79.35762452,"data":"library 442,695 spectra, reps 371,921 (64s)\n"}
+,{"stream_name":"stdout","time":79.56120085,"data":"library 442,695 spectra, reps 371,921 (64s)\n"}
+,{"stream_name":"stdout","time":374.848276311,"data":"channels done (359s)\n"}
+,{"stream_name":"stdout","time":375.052870135,"data":"channels done (359s)\n"}
+,{"stream_name":"stderr","time":447.301140182,"data":"/kaggle/working/casmi/predict.py:72: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`\n"}
+,{"stream_name":"stderr","time":447.301199308,"data":"  t[INFO] = t[INFO].fillna(0)\n"}
+,{"stream_name":"stderr","time":447.505880398,"data":"/kaggle/working/casmi/predict.py:72: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`\n"}
+,{"stream_name":"stderr","time":447.505912009,"data":"  t[INFO] = t[INFO].fillna(0)\n"}
+,{"stream_name":"stderr","time":447.505916304,"data":"\n"}
+,{"stream_name":"stderr","time":447.505919557,"data":"/kaggle/working/casmi/predict.py:72: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`\n"}
+,{"stream_name":"stderr","time":447.505923529,"data":"  t[INFO] = t[INFO].fillna(0)\n"}
+,{"stream_name":"stderr","time":584.788802641,"data":"/kaggle/working/casmi/predict.py:72: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`\n"}
+,{"stream_name":"stderr","time":584.788888678,"data":"  t[INFO] = t[INFO].fillna(0)\n"}
+,{"stream_name":"stderr","time":584.993015958,"data":"/kaggle/working/casmi/predict.py:72: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`\n"}
+,{"stream_name":"stderr","time":584.993048557,"data":"  t[INFO] = t[INFO].fillna(0)\n"}
+,{"stream_name":"stderr","time":584.993055275,"data":"\n"}
+,{"stream_name":"stderr","time":584.9930613,"data":"/kaggle/working/casmi/predict.py:72: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`\n"}
+,{"stream_name":"stderr","time":584.993068088,"data":"  t[INFO] = t[INFO].fillna(0)\n"}
+,{"stream_name":"stderr","time":604.590898042,"data":"/kaggle/working/casmi/predict.py:72: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`\n"}
+,{"stream_name":"stderr","time":604.590970832,"data":"  t[INFO] = t[INFO].fillna(0)\n"}
+,{"stream_name":"stderr","time":604.793959572,"data":"/kaggle/working/casmi/predict.py:72: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`\n"}
+,{"stream_name":"stderr","time":604.793992319,"data":"  t[INFO] = t[INFO].fillna(0)\n"}
+,{"stream_name":"stderr","time":604.794011052,"data":"\n"}
+,{"stream_name":"stderr","time":604.794015424,"data":"/kaggle/working/casmi/predict.py:72: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`\n"}
+,{"stream_name":"stderr","time":604.79402034,"data":"  t[INFO] = t[INFO].fillna(0)\n"}
+,{"stream_name":"stdout","time":737.697527891,"data":"fingerprint channel added from ['fp_model.pt'] (722s)\n"}
+,{"stream_name":"stdout","time":737.901406356,"data":"fingerprint channel added from ['fp_model.pt'] (722s)\n"}
+,{"stream_name":"stdout","time":744.789655473,"data":"ranker added from ['ranker.txt'] (729s)\n"}
+,{"stream_name":"stdout","time":744.99255416,"data":"ranker added from ['ranker.txt'] (729s)\n"}
+,{"stream_name":"stdout","time":805.867275429,"data":"wrote submission.csv: 400 molecules (790s)\n"}
+,{"stream_name":"stdout","time":806.072094772,"data":"wrote submission.csv: 400 molecules (790s)\n"}
+,{"stream_name":"stdout","time":810.580128707,"data":"molecule_id,smiles\n"}
+,{"stream_name":"stdout","time":810.580177633,"data":"m_005e53,CN(Cc1ncccc1C(=O)O)CC1(c2ccc(Br)cc2)CC1;O=C1C=CC=C2[C@H]3C[C@@H](CN(CC4=CC(Br)=CC=C4O)C3)CN21;O=C(O)c1cccnc1CN1CCC(c2ccccc2Br)CC1;CC1CC(c2ccc(Br)cc2)CN1Cc1ncccc1C(=O)O;COC(=O)CC(C1=CC=CC(O)=C1)C1=C(O)N=C2C=CC(Cl)=CN2C1=O;O=C(OC1=CC=C2C(=O)/C(=C/C=C/C3=CC=CC=C3)OC2=C1)C1=C\n"}
+,{"stream_name":"stderr","time":813.193103293,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":813.193134651,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":813.374028476,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":813.374078568,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":814.251211603,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":814.334378812,"data":"[NbConvertApp] Writing 5054 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":817.143273127,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":817.704925175,"data":"[NbConvertApp] Writing 281753 bytes to __results__.html\n"}
+]
